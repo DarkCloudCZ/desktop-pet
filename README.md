@@ -57,7 +57,7 @@ Each session is a dot above the pet's head.
 - **Drag**: carry it anywhere, also to another monitor.
 - **Throw**: flick it with the mouse. It flies, bounces off the outer edges and either saves itself with a parachute or lands on its face.
 - **Ctrl+Alt+C**: calls it to the mouse with the summary.
-- **Right click**: menu with the rarity collection, alert settings, look and behaviour toggles, and quit.
+- **Right click**: menu with the rarity collection, Animations (start any animation by hand, grouped by kind), alert settings, look and behaviour toggles, and quit.
 
 ## What it does on its own
 

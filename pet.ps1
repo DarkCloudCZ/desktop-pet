@@ -4498,6 +4498,7 @@ function Show-PetMenu {
         $item
     }
     [void]$menu.Items.Add((New-SubMenu (Tr 'menu.rarities' $found $RareInfo.Count) @($rares)))
+    [void]$menu.Items.Add((New-AnimMenu))
     [void]$menu.Items.Add((New-SubMenu (Tr 'menu.alerts') @(
         (New-MenuItem (Tr 'menu.runAttention') { $Config.runTo = 'attention'; Save-Config } ($Config.runTo -eq 'attention')),
         (New-MenuItem (Tr 'menu.runAll') { $Config.runTo = 'all'; Save-Config } ($Config.runTo -eq 'all')),
@@ -4755,6 +4756,85 @@ $Window.Add_Loaded({
     Update-WindowPosition
 })
 
+function Invoke-PetCommand([string]$what) {
+    if ($what -like 'say:*') { $s = $what.Substring(4) -split '\|', 2; Show-Sign $s[0] $(if ($s.Count -gt 1) { $s[1] } else { '' }) '#5B9BD5'; $Pet.Hint = $false }
+    elseif ($what -like 'anim:*') { Request-Animation $what.Substring(5) }
+    elseif ($what -eq 'hide') { Hide-Sign }
+    elseif ($what -eq 'hold') { Start-Hold }
+    elseif ($what -eq 'dock') { Start-Dock $true }
+    elseif ($what -eq 'undock') { Stop-Dock }
+    elseif ($what -like 'lang:*') { $Config.language = $what.Substring(5); Save-Config; Import-Lang; if ($uiSign.Visibility -eq 'Visible' -and $Pet.Mode -ne 'alert') { Show-Summary } }
+    elseif ($what -eq 'menu') { Hide-Hint; Show-PetMenu }
+    elseif ($what -like 'hint:*') { $v = @(Get-VisibleSessions); Show-SessionHint $v[[int]$what.Substring(5)].Id }
+    elseif ($what -like 'evening:*') { $script:ForceEvening = $what -eq 'evening:1' }
+    elseif ($what -like 'arrive:*') { $script:ArriveForce = $what.Substring(7) }
+    elseif ($what -like 'throw:*') {
+        $v = $what.Substring(6).Split(',')
+        $script:ThrowForce = if ($v.Count -gt 2) { $v[2] } else { '' }
+        if ($script:ThrowForce -eq 'tramp') { $script:ThrowForce = 'fall'; $script:ThrowTramp = $true }
+        Clear-Climb; $Pet.Hop = $null
+        Start-Throw ([double]$v[0]) ([double]$v[1])
+    }
+    elseif ($what -eq 'winhop') { $script:HopForce = $true; if ($Pet.Perch) { $Pet.Perch.Until = [DateTime]::Now } }
+    elseif ($what -eq 'land') { Clear-Climb; $Pet.Hop = $null; $Pet.Mode = 'return' }
+    elseif ($what -like 'demo:*') { $script:Demo = $what -eq 'demo:1'; if ($script:Demo) { $Pet.NextRare = [DateTime]::Now.AddHours(1); $Pet.NextPerch = [DateTime]::Now.AddHours(1) } }
+    elseif ($what -eq 'gc') { Invoke-PetGc $true }
+    elseif ($what -like 'burst:*') { Add-Burst $what.Substring(6) $Pet.X ($Pet.Y - 9 * $Scale); Start-Squash 0.26 0.24 }
+    elseif ($what -like 'react:*') { Start-React $what.Substring(6) 3 }
+    elseif ($what -like 'move:*') { $Pet.Activity = ''; $Pet.Mode = 'walk'; $Pet.Move = $what.Substring(5); $Pet.MoveStartX = $Pet.X; $Pet.TargetX = $Pet.X + $(if ($Pet.X -gt 900) { -400 } else { 400 }) }
+    elseif ($what -eq 'perch') { Write-Log "perch $(Test-StartPerch (Get-WorkArea $Pet.X ($Pet.Y - 10)) $true)" }
+    elseif ($what -like 'rest*') { $q = $what -split ':'; [void](Start-Rest $(if ($q.Count -gt 1) { $q[1] } else { '' }) $(if ($q.Count -gt 2) { $q[2] } else { '' })) }
+    elseif ($what -like 'perch:*') { Write-Log "perch $(Test-StartPerch (Get-WorkArea $Pet.X ($Pet.Y - 10)) $true $what.Substring(6))" }
+    elseif ($what -like 'pact:*') { Stop-PerchActivity; $Pet.NextActivity = [DateTime]::Now; $script:PerchForce = $what.Substring(5) }
+    elseif ($what -like 'scene:*') {
+        $script:SceneForce = $what.Substring(6)
+        $Pet.ForceActivity = switch -Regex ($script:SceneForce) {
+            '^(idea|error|stretch|plain|dual)$' { 'laptop'; break }
+            '^(relax|buzz|hot)$' { 'coffee'; break }
+            '^(ballad|rock|snap)$' { 'guitar'; break }
+            '^(eureka|boom)$' { 'science'; break }
+            default { 'cook' }
+        }
+        $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now
+    }
+    elseif ($what -eq 'groupdone') { Add-Burst 'confetti' $Pet.X ($Pet.Y - 9 * $Scale); Add-Burst 'confetti' ($Pet.X - 9 * $Scale) ($Pet.Y - 12 * $Scale); Add-Burst 'confetti' ($Pet.X + 9 * $Scale) ($Pet.Y - 12 * $Scale); Add-Burst 'stars' $Pet.X ($Pet.Y - 14 * $Scale); Start-Squash 0.22 0.3 }
+    elseif ($what -eq 'scenedone') { if ($Pet.Scene -and $Pet.Scene.Act -eq 'laptop') { Set-SceneTail @('ok', 'close') @(2.4, 0.9) } }
+    elseif ($what -like 'act:*') { $Pet.ForceActivity = $what.Substring(4); $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now }
+    else { $Pet.Activity = ''; [void](Start-Rare $what) }
+}
+
+$AnimCatalog = [ordered]@{
+    move = @('move:', 'move:sprint', 'move:hop', 'move:sneak', 'move:skate', 'move:scooter', 'move:rollers', 'move:roll', 'move:crawl', 'move:pogo', 'move:jet', 'move:bike', 'move:rc', 'move:float')
+    react = @('react:sneeze', 'react:hiccup', 'react:yawn', 'react:startle', 'react:wave', 'react:highfive', 'react:stretch', 'react:sigh', 'react:lookup')
+    work = @('act:laptop', 'act:hammer', 'act:spiral', 'act:energy', 'act:debug', 'act:chart', 'act:blocks', 'act:phone', 'act:notepad', 'act:rubik', 'act:papers', 'act:science', 'act:nervous', 'act:think', 'act:idea', 'act:music', 'act:coffee', 'act:pizza', 'act:magic', 'act:lunch', 'act:trophy', 'act:party')
+    free = @('act:cook', 'act:read', 'act:news', 'act:detective', 'act:shades', 'act:hat', 'act:game', 'act:ball', 'act:plant', 'act:paint', 'act:artist', 'act:exercise', 'act:jumprope', 'act:dance', 'act:rain', 'act:kite', 'act:gentleman', 'act:space', 'act:guitar', 'act:drums', 'act:trumpet', 'act:fish', 'act:bubbles', 'act:icecream', 'act:juggle', 'act:camera', 'act:umbrella', 'act:cold', 'act:sunbathe', 'act:meditate', 'act:balloon', 'act:tea', 'act:chess', 'act:gum')
+    scene = @('scene:idea', 'scene:error', 'scene:stretch', 'scene:dual', 'scene:wok', 'scene:pancake', 'scene:soup', 'scene:pancake-bad', 'scene:relax', 'scene:buzz', 'scene:hot', 'scene:ballad', 'scene:rock', 'scene:snap', 'scene:eureka', 'scene:boom')
+    window = @('perch:perch', 'perch:climb', 'spotcorner', 'perch:hang', 'peek')
+    rest = @('rest:hammock', 'rest:swing', 'rest:net', 'rest:shelf')
+    spot = @('spotchair', 'spottent')
+    fx = @('burst:confetti', 'burst:hearts', 'burst:stars', 'groupdone', 'fireworks')
+}
+
+function Request-Animation([string]$Cmd) {
+    $script:PendingAnim = $Cmd
+    if ($Pet.Alert) { return }
+    if ($Pet.Mode -eq 'hold') { $Pet.Mode = 'idle'; $Pet.Hint = $false; Hide-Sign }
+    elseif ($Pet.Mode -eq 'dock') { Stop-Dock }
+    elseif ($Pet.Mode -notin 'idle', 'walk') { Clear-Climb; $Pet.Hop = $null; $Pet.Mode = 'return' }
+}
+
+function New-AnimMenu {
+    $sections = foreach ($sec in $AnimCatalog.Keys) {
+        $items = foreach ($cmd in $AnimCatalog[$sec]) {
+            $mi = New-MenuItem (Tr "anim.$cmd") { Request-Animation ([string]$this.Tag) }
+            $mi.Tag = $cmd
+            $mi
+        }
+        New-SubMenu (Tr "animsec.$sec") @($items)
+    }
+    New-SubMenu (Tr 'menu.animations') @($sections)
+}
+
 $SnapshotRequest = Join-Path $Base 'snapshot.request'
 $SwingRequest = Join-Path $Base 'swing.request'
 $rareReq = Join-Path $Base 'rare.request'
@@ -4886,52 +4966,11 @@ $Timer.Add_Tick({
             Read-Events
             if ([System.IO.File]::Exists($SnapshotRequest)) { Save-Snapshot }
             if ([System.IO.File]::Exists($SwingRequest)) { Remove-Item -LiteralPath $SwingRequest -Force; [void](Start-Swing) }
+            if ($script:PendingAnim -and $Pet.Mode -in 'idle', 'walk' -and -not $Pet.Hop -and -not $Pet.Alert) { $c = $script:PendingAnim; $script:PendingAnim = ''; Invoke-PetCommand $c }
             if ([System.IO.File]::Exists($rareReq)) {
                 $what = (Get-Content -LiteralPath $rareReq -Raw -Encoding UTF8).Trim()
                 Remove-Item -LiteralPath $rareReq -Force
-                if ($what -like 'say:*') { $s = $what.Substring(4) -split '\|', 2; Show-Sign $s[0] $(if ($s.Count -gt 1) { $s[1] } else { '' }) '#5B9BD5'; $Pet.Hint = $false }
-                elseif ($what -eq 'hide') { Hide-Sign }
-                elseif ($what -eq 'hold') { Start-Hold }
-                elseif ($what -eq 'dock') { Start-Dock $true }
-                elseif ($what -eq 'undock') { Stop-Dock }
-                elseif ($what -like 'lang:*') { $Config.language = $what.Substring(5); Save-Config; Import-Lang; if ($uiSign.Visibility -eq 'Visible' -and $Pet.Mode -ne 'alert') { Show-Summary } }
-                elseif ($what -eq 'menu') { Hide-Hint; Show-PetMenu }
-                elseif ($what -like 'hint:*') { $v = @(Get-VisibleSessions); Show-SessionHint $v[[int]$what.Substring(5)].Id }
-                elseif ($what -like 'evening:*') { $script:ForceEvening = $what -eq 'evening:1' }
-                elseif ($what -like 'arrive:*') { $script:ArriveForce = $what.Substring(7) }
-                elseif ($what -like 'throw:*') {
-                    $v = $what.Substring(6).Split(',')
-                    $script:ThrowForce = if ($v.Count -gt 2) { $v[2] } else { '' }
-                    if ($script:ThrowForce -eq 'tramp') { $script:ThrowForce = 'fall'; $script:ThrowTramp = $true }
-                    Clear-Climb; $Pet.Hop = $null
-                    Start-Throw ([double]$v[0]) ([double]$v[1])
-                }
-                elseif ($what -eq 'winhop') { $script:HopForce = $true; if ($Pet.Perch) { $Pet.Perch.Until = [DateTime]::Now } }
-                elseif ($what -eq 'land') { Clear-Climb; $Pet.Hop = $null; $Pet.Mode = 'return' }
-                elseif ($what -like 'demo:*') { $script:Demo = $what -eq 'demo:1'; if ($script:Demo) { $Pet.NextRare = [DateTime]::Now.AddHours(1); $Pet.NextPerch = [DateTime]::Now.AddHours(1) } }
-                elseif ($what -eq 'gc') { Invoke-PetGc $true }
-                elseif ($what -like 'burst:*') { Add-Burst $what.Substring(6) $Pet.X ($Pet.Y - 9 * $Scale); Start-Squash 0.26 0.24 }
-                elseif ($what -like 'react:*') { Start-React $what.Substring(6) 3 }
-                elseif ($what -like 'move:*') { $Pet.Activity = ''; $Pet.Mode = 'walk'; $Pet.Move = $what.Substring(5); $Pet.MoveStartX = $Pet.X; $Pet.TargetX = $Pet.X + $(if ($Pet.X -gt 900) { -400 } else { 400 }) }
-                elseif ($what -eq 'perch') { Write-Log "perch $(Test-StartPerch (Get-WorkArea $Pet.X ($Pet.Y - 10)) $true)" }
-                elseif ($what -like 'rest*') { $q = $what -split ':'; [void](Start-Rest $(if ($q.Count -gt 1) { $q[1] } else { '' }) $(if ($q.Count -gt 2) { $q[2] } else { '' })) }
-                elseif ($what -like 'perch:*') { Write-Log "perch $(Test-StartPerch (Get-WorkArea $Pet.X ($Pet.Y - 10)) $true $what.Substring(6))" }
-                elseif ($what -like 'pact:*') { Stop-PerchActivity; $Pet.NextActivity = [DateTime]::Now; $script:PerchForce = $what.Substring(5) }
-                elseif ($what -like 'scene:*') {
-                    $script:SceneForce = $what.Substring(6)
-                    $Pet.ForceActivity = switch -Regex ($script:SceneForce) {
-                        '^(idea|error|stretch|plain|dual)$' { 'laptop'; break }
-                        '^(relax|buzz|hot)$' { 'coffee'; break }
-                        '^(ballad|rock|snap)$' { 'guitar'; break }
-                        '^(eureka|boom)$' { 'science'; break }
-                        default { 'cook' }
-                    }
-                    $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now
-                }
-                elseif ($what -eq 'groupdone') { Add-Burst 'confetti' $Pet.X ($Pet.Y - 9 * $Scale); Add-Burst 'confetti' ($Pet.X - 9 * $Scale) ($Pet.Y - 12 * $Scale); Add-Burst 'confetti' ($Pet.X + 9 * $Scale) ($Pet.Y - 12 * $Scale); Add-Burst 'stars' $Pet.X ($Pet.Y - 14 * $Scale); Start-Squash 0.22 0.3 }
-                elseif ($what -eq 'scenedone') { if ($Pet.Scene -and $Pet.Scene.Act -eq 'laptop') { Set-SceneTail @('ok', 'close') @(2.4, 0.9) } }
-                elseif ($what -like 'act:*') { $Pet.ForceActivity = $what.Substring(4); $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now }
-                else { $Pet.Activity = ''; [void](Start-Rare $what) }
+                Invoke-PetCommand $what
             }
         }
         if ($script:Hwnd -and $now -ge $script:NextTopmost) {
