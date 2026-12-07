@@ -1,0 +1,119 @@
+3|-|Ukázka všeho|Za chvíli začneme, sleduj cedulku
+8|move:|Pohyb 1/14|Chůze (nejčastější)
+7|move:sprint|Pohyb 2/14|Běh
+7|move:hop|Pohyb 3/14|Hopsání
+7|move:sneak|Pohyb 4/14|Plížení
+7|move:skate|Pohyb 5/14|Skejt
+7|move:scooter|Pohyb 6/14|Koloběžka
+7|move:rollers|Pohyb 7/14|Brusle
+7|move:roll|Pohyb 8/14|Kotrmelce
+7|move:crawl|Pohyb 9/14|Plazení s helmou
+7|move:pogo|Pohyb 10/14|Pogo tyč
+7|move:jet|Pohyb 11/14|Jetpack
+7|move:bike|Pohyb 12/14|Kolo
+7|move:rc|Pohyb 13/14|RC autíčko
+8|move:float|Pohyb 14/14|Deštník
+4|react:sneeze|Reakce 1/9|Kýchnutí
+4|react:hiccup|Reakce 2/9|Škytavka
+4|react:yawn|Reakce 3/9|Zívnutí
+4|react:startle|Reakce 4/9|Lekne se (rychlá myš)
+4|react:wave|Reakce 5/9|Mávání (návrat k PC)
+4|react:highfive|Reakce 6/9|Plácnutí si
+4|react:stretch|Reakce 7/9|Protažení po psaní
+4|react:sigh|Reakce 8/9|Povzdech (smutný)
+4|react:lookup|Reakce 9/9|Kouká na oblohu
+6|act:laptop|Práce 1/22|Notebook
+6|act:hammer|Práce 2/22|Kladivo
+6|act:spiral|Práce 3/22|Hypnotizační spirála
+6|act:energy|Práce 4/22|Energiťák
+6|act:debug|Práce 5/22|Ladí brouka s lupou
+6|act:chart|Práce 6/22|Graf
+6|act:blocks|Práce 7/22|Bloky
+6|act:phone|Práce 8/22|Telefon
+6|act:notepad|Práce 9/22|Píše do bloku
+6|act:rubik|Práce 10/22|Rubikova kostka
+6|act:papers|Práce 11/22|Papíry
+6|act:science|Práce 12/22|Laborka (vědec)
+6|act:nervous|Práce 13/22|Nervózně kouká na hodiny
+6|act:think|Práce 14/22|Přemýšlí
+6|act:idea|Práce 15/22|Nápad
+6|act:music|Práce 16/22|Sluchátka
+6|act:coffee|Práce 17/22|Kafe
+6|act:pizza|Práce 18/22|Pizza
+6|act:magic|Práce 19/22|Kouzla
+6|act:lunch|Práce 20/22|Oběd (poledne)
+6|act:trophy|Práce 21/22|Medaile (5/10/20 hotových)
+6|act:party|Práce 22/22|Párty
+6|act:cook|Volno 1/34|Vaření
+6|act:read|Volno 2/34|Čtení
+6|act:news|Volno 3/34|Noviny
+6|act:detective|Volno 4/34|Detektiv
+6|act:shades|Volno 5/34|Brýle
+6|act:hat|Volno 6/34|Klobouk
+6|act:game|Volno 7/34|Hry
+6|act:ball|Volno 8/34|Míček
+8|act:plant|Volno 9/34|Kytka (vykvete)
+6|act:paint|Volno 10/34|Malování
+6|act:artist|Volno 11/34|Malíř s paletou
+6|act:exercise|Volno 12/34|Činka
+6|act:jumprope|Volno 13/34|Švihadlo
+6|act:dance|Volno 14/34|Tanec
+6|act:rain|Volno 15/34|Mráček
+6|act:kite|Volno 16/34|Drak (papírový)
+6|act:gentleman|Volno 17/34|Gentleman
+6|act:space|Volno 18/34|Astronaut
+6|act:guitar|Volno 19/34|Kytara
+6|act:drums|Volno 20/34|Bubny
+6|act:trumpet|Volno 21/34|Trumpeta
+10|act:fish|Volno 22/34|Rybaření
+6|act:bubbles|Volno 23/34|Bublifuk
+6|act:icecream|Volno 24/34|Zmrzlina
+6|act:juggle|Volno 25/34|Žonglování
+6|act:camera|Volno 26/34|Focení
+6|act:umbrella|Volno 27/34|Deštník
+6|act:cold|Volno 28/34|Zima se šálou
+6|act:sunbathe|Volno 29/34|Opalování
+6|act:meditate|Volno 30/34|Meditace
+6|act:balloon|Volno 31/34|Balónek
+6|act:tea|Volno 32/34|Čaj
+6|act:chess|Volno 33/34|Šachy
+6|act:gum|Volno 34/34|Žvýkačka
+12|spiderman|Rarita 1/17|Spider-Man
+10|superhero|Rarita 2/17|Superhrdina
+16|ufo|Rarita 3/17|Únos UFO
+14|ninja|Rarita 4/17|Ninja
+6|teleport|Rarita 5/17|Teleport
+16|mushroom|Rarita 6/17|Kouzelná houbička
+12|cat|Rarita 7/17|Kočka na návštěvě
+12|dog|Rarita 8/17|Pejsek
+8|dragon|Rarita 9/17|Drak přes obrazovku
+8|meteors|Rarita 10/17|Déšť meteorů
+10|rainbow|Rarita 11/17|Duha
+8|king|Rarita 12/17|Král
+8|ghost|Rarita 13/17|Duch
+8|melt|Rarita 14/17|Tání
+8|pirate|Rarita 15/17|Pirát s papouškem
+8|knight|Rarita 16/17|Rytíř
+8|robot|Rarita 17/17|Robot
+8|halloween|Sezónní 1/3|Halloween
+8|santa|Sezónní 2/3|Santa
+8|birthday|Sezónní 3/3|Narozeniny
+20|perch:perch|Okno 1/5|Sedí na horní hraně okna (klikni do nemaximalizovaného okna)
+6|pact:telescope|Nahoře 1/5|Dalekohled
+6|pact:bubblesdown|Nahoře 2/5|Bubliny dolů
+6|pact:fishdown|Nahoře 3/5|Rybaří dolů
+6|pact:plane|Nahoře 4/5|Vlaštovka
+6|pact:wavedown|Nahoře 5/5|Mává dolů
+20|perch:climb|Okno 2/5|Šplhá po boční hraně okna
+20|spotcorner|Okno 3/5|Sedí na rohu okna
+15|perch:hang|Okno 4/5|Spider na vlákně
+4|winhop|Okno 5/5|Most na vedlejší okno (potřebuje druhé okno vedle)
+20|rest:hammock|Odpočinek 1/4|Hamaka
+20|rest:swing|Odpočinek 2/4|Houpačka
+20|rest:net|Odpočinek 3/4|Hamaka v rohu
+20|rest:shelf|Odpočinek 4/4|Polička na kraji
+20|spotchair|Vzácné 1/2|Houpací křeslo s lampou
+20|spottent|Vzácné 2/2|Stan
+12|zipline|Rarita|Lanovka
+10|bungee|Rarita|Bungee
+4|-|Konec ukázky|Díky!

@@ -1,0 +1,10 @@
+events/
+__pycache__/
+pet.log
+pet.heartbeat
+snapshot.*
+snapshot-*.png
+*.request
+config.json
+rarities.json
+pet-state.json

@@ -1,0 +1,128 @@
+# Claude desktop pet
+
+A small pixel creature that lives on your Windows desktop and keeps an eye on every running [Claude Code](https://claude.com/claude-code) session. It tells you when a session finishes, asks a question or waits for a permission, and in the meantime it does its own thing: works, cooks, plays, naps in a hammock or sits on top of your windows.
+
+![Some of the pet's looks](docs/looks.png)
+
+> The in-app texts (signs, menus, tooltips) are in Czech.
+
+## Requirements
+
+- Windows 10 or 11
+- Windows PowerShell 5.1 (built in)
+- Python 3 available as `python` on `PATH` (runs the Claude Code hook)
+- Claude Code
+
+## Install
+
+The pet expects to live in `~/.claude/desktop-pet`.
+
+```
+git clone <this repo> %USERPROFILE%\.claude\desktop-pet
+python %USERPROFILE%\.claude\desktop-pet\install.py
+```
+
+`install.py` adds the hooks to `~/.claude/settings.json` (a backup is written to `settings.json.pre-pet`). The hooks apply to sessions started after the install. The first hook event starts the pet automatically.
+
+- Start manually: `python pet_hook.py --start`
+- Stop: right click > Ukončit, or `powershell -File stop-pet.ps1`
+- Start with Windows: right click > Systém (creates a Startup shortcut to `launch.vbs`)
+- Uninstall the hooks: `python install.py --uninstall`
+
+Without the hooks the pet only knows "working" and "done" (from the Claude Code session registry). Questions and permission prompts need the hooks.
+
+## Sessions at a glance
+
+Each session is a dot above the pet's head.
+
+| Dot | Meaning |
+|---|---|
+| orange, pulsing | working |
+| green | done |
+| yellow, blinking | asks you a question |
+| red, blinking | waits for a permission |
+| grey | idle |
+
+- When several repos are active, dots are grouped by repo into pills.
+- Hover a dot to see the session name, repo and state. Hover the pet for a summary of all sessions.
+- Click a dot or a summary row to switch to that session's terminal window.
+- Right click a dot to mute the session.
+- When a session asks something or waits for a permission, the pet runs to your mouse with a sign. It comes back more urgently if you don't react within 5 minutes.
+- When a long turn finishes, it jumps with a "done" sign showing the duration and the start of the last answer.
+
+## Interacting
+
+- **Click**: the pet stops and shows the summary. Clicking a lot makes it grumpy.
+- **Double click**: it docks to the edge of the monitor with the dots in a column. Click to bring it back. It also docks by itself after 3 quiet minutes.
+- **Drag**: carry it anywhere, also to another monitor.
+- **Throw**: flick it with the mouse. It flies, bounces off the outer edges and either saves itself with a parachute or lands on its face.
+- **Ctrl+Alt+C**: calls it to the mouse with the summary.
+- **Right click**: menu with the rarity collection, alert settings, look and behaviour toggles, and quit.
+
+## What it does on its own
+
+- **Activities**: while something is working it types, hammers, debugs a bug with a magnifier, mixes chemicals and more. When idle it drinks coffee, cooks, reads, plays music, fishes, paints, dances and so on. Mornings bring more coffee and evenings more tea and reading. Late at night it falls asleep under a blanket.
+- **Resting spots**: every few minutes it may pick a hammock, a swing, a hammock strung across a corner, or a small shelf on the screen edge. Each can hang from the top edge of the active window or from the monitor edge. Clicking it while it rests makes it stay longer.
+- **Windows**: it stands on the top edge of the active window, climbs its side, sits on its corner with legs dangling, hangs on a thread from maximized windows, peeks over the top edge, and sometimes builds a rope bridge to a neighbouring window.
+- **Rare spots**: a rocking chair with a reading lamp and a small tent.
+- **Rarities**: one shared pool, first one after 10 to 30 minutes. A UFO abduction, a ninja, a teleport, a dragon flying by, a meteor shower, a rainbow, costumes, a visiting cat or dog, seasonal ones (Halloween, Santa, your birthday) and more. Right click > Sbírka rarit shows what you've found and lets you replay it.
+- **Moods**: hearts in the summary. Petting, high fives and finished tasks make it happier. Shaking it, angering it or ignoring it for a long time makes it sad.
+
+It hides during fullscreen apps, has a one hour do not disturb mode, and quits by itself 10 minutes after the last session ends.
+
+## Configuration
+
+Settings live in `config.json`, created on first start. Most of them can also be toggled from the right click menu. Edits to the file apply after a restart of the pet.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `runTo` | `attention` | when it runs to you: `attention` (question or permission), `all` (also done), `never` |
+| `alertPosition` | `mouse` | where it runs: `mouse` or `corner` (bottom right) |
+| `alertOnPermission` | `true` | alert on permission prompts and questions |
+| `minTurnSeconds` | `60` | minimum turn length for a "done" sign |
+| `alertSeconds` | `8` | how long a sign stays up |
+| `holdSeconds` | `20` | how long it stands still after a click |
+| `nudgeMinutes` | `5` | remind about an unanswered question after this many minutes, 0 = never |
+| `autoHideMinutes` | `3` | dock after this many quiet minutes, 0 = never |
+| `quitAfterMinutesWithoutSessions` | `10` | quit when no session runs, 0 = never |
+| `showDoneSummary` | `true` | duration and answer excerpt on the "done" sign |
+| `showHints` | `true` | small usage hints on signs |
+| `sound` | `true` | sound on alerts |
+| `skin` | `boxy` | `boxy` or `round` |
+| `scale` | `4` | pixel size |
+| `walkSpeed` | `45` | walking speed |
+| `birthday` | `""` | `MM-dd`, triggers the birthday rarity |
+| `hideOnFullscreen` | `true` | hide while a fullscreen app runs |
+| `hotkey` | `Ctrl+Alt+C` | summon hotkey, empty = off |
+| `repoColors` | `true` | group dots by repo |
+| `perchOnWindows` | `true` | windows, resting spots and bridges |
+| `reactToTyping` | `true` | types along with you (only counts key presses, reads nothing) |
+| `effects` | `true` | shadow, particles, squash on landing, smooth turning |
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `pet_hook.py` | Claude Code hook. Writes the event to `events/` and starts the pet if it isn't running. |
+| `pet.ps1` | The pet itself (PowerShell + WPF). Reads session names from `~/.claude/sessions/*.json`. |
+| `install.py` | Adds or removes the hooks in `~/.claude/settings.json`. |
+| `launch.vbs` | Starts the pet without a console window. |
+| `stop-pet.ps1` | Stops the pet. |
+| `dev/demo.sh` | Plays a showcase of movements, activities, spots and rarities. |
+
+## Debugging
+
+The pet logs to `pet.log`. It also watches two request files in its folder:
+
+- `snapshot.request`: writes `snapshot.png`, `snapshot-overlay.png` and `snapshot.json` (state, sessions, tick timing, memory). With the text `looks` it also renders `snapshot-looks.png`.
+- `rare.request`: runs one command, for example `ufo`, `act:coffee`, `move:skate`, `react:sneeze`, `rest:hammock:window`, `spotchair`, `perch:climb`, `scene:eureka`, `burst:confetti`, `say:Title|Text`, `dock`, `undock`, `hide`.
+
+`bash dev/demo.sh` walks through most of it, one sign per step.
+
+## Contact
+
+Questions, bugs or ideas: open an issue in this repository.
+
+## License
+
+[MIT](LICENSE)
