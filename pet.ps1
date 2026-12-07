@@ -4497,8 +4497,7 @@ function Show-PetMenu {
         }
         $item
     }
-    [void]$menu.Items.Add((New-SubMenu (Tr 'menu.rarities' $found $RareInfo.Count) @($rares)))
-    [void]$menu.Items.Add((New-AnimMenu))
+    [void]$menu.Items.Add((New-AnimMenu (New-SubMenu (Tr 'menu.rarities' $found $RareInfo.Count) @($rares))))
     [void]$menu.Items.Add((New-SubMenu (Tr 'menu.alerts') @(
         (New-MenuItem (Tr 'menu.runAttention') { $Config.runTo = 'attention'; Save-Config } ($Config.runTo -eq 'attention')),
         (New-MenuItem (Tr 'menu.runAll') { $Config.runTo = 'all'; Save-Config } ($Config.runTo -eq 'all')),
@@ -4823,7 +4822,7 @@ function Request-Animation([string]$Cmd) {
     elseif ($Pet.Mode -notin 'idle', 'walk') { Clear-Climb; $Pet.Hop = $null; $Pet.Mode = 'return' }
 }
 
-function New-AnimMenu {
+function New-AnimMenu($Extra) {
     $sections = foreach ($sec in $AnimCatalog.Keys) {
         $items = foreach ($cmd in $AnimCatalog[$sec]) {
             $mi = New-MenuItem (Tr "anim.$cmd") { Request-Animation ([string]$this.Tag) }
@@ -4832,7 +4831,7 @@ function New-AnimMenu {
         }
         New-SubMenu (Tr "animsec.$sec") @($items)
     }
-    New-SubMenu (Tr 'menu.animations') @($sections)
+    New-SubMenu (Tr 'menu.animations') @(@($sections) + @(New-MenuSeparator) + @($Extra))
 }
 
 $SnapshotRequest = Join-Path $Base 'snapshot.request'

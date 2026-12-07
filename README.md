@@ -57,7 +57,7 @@ Each session is a dot above the pet's head.
 - **Drag**: carry it anywhere, also to another monitor.
 - **Throw**: flick it with the mouse. It flies, bounces off the outer edges and either saves itself with a parachute or lands on its face.
 - **Ctrl+Alt+C**: calls it to the mouse with the summary.
-- **Right click**: menu with the rarity collection, Animations (start any animation by hand, grouped by kind), alert settings, look and behaviour toggles, and quit.
+- **Right click**: menu with Animations (start any animation by hand, grouped by kind, with the rarity collection at the end), alert settings, look and behaviour toggles, and quit.
 
 ## What it does on its own
 
@@ -65,7 +65,7 @@ Each session is a dot above the pet's head.
 - **Resting spots**: every few minutes it may pick a hammock, a swing, a hammock strung across a corner, or a small shelf on the screen edge. Each can hang from the top edge of the active window or from the monitor edge. Clicking it while it rests makes it stay longer.
 - **Windows**: it stands on the top edge of the active window, climbs its side, sits on its corner with legs dangling, hangs on a thread from maximized windows, peeks over the top edge, and sometimes builds a rope bridge to a neighbouring window.
 - **Rare spots**: a rocking chair with a reading lamp and a small tent.
-- **Rarities**: one shared pool, first one after 10 to 30 minutes. A UFO abduction, a ninja, a teleport, a dragon flying by, a meteor shower, a rainbow, costumes, a visiting cat or dog, seasonal ones (Halloween, Santa, your birthday) and more. Right click > Rarity collection shows what you've found and lets you replay it.
+- **Rarities**: one shared pool, first one after 10 to 30 minutes. A UFO abduction, a ninja, a teleport, a dragon flying by, a meteor shower, a rainbow, costumes, a visiting cat or dog, seasonal ones (Halloween, Santa, your birthday) and more. Right click > Animations > Rarity collection shows what you've found and lets you replay it.
 - **Moods**: hearts in the summary. Petting, high fives and finished tasks make it happier. Shaking it, angering it or ignoring it for a long time makes it sad.
 
 It hides during fullscreen apps, has a one hour do not disturb mode, and quits by itself 10 minutes after the last session ends.
