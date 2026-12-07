@@ -21,7 +21,6 @@ $Config = [ordered]@{
     alertPosition = 'mouse'
     runTo = 'attention'
     minTurnSeconds = 60
-    skin = 'boxy'
     alertSeconds = 8
     holdSeconds = 20
     autoHideMinutes = 3
@@ -174,12 +173,6 @@ function New-Sprite([string[]]$Rows) {
     $bmp
 }
 
-$Top = @('..........DD....', '.........D......')
-$Belly = @('..OOOOOOOOOOOO..', '...OOOOOOOOOO...', '....OOOOOOOO....')
-$Arms = @('.DOOOOPOOOOOPOD.', '.DOOOOOOOOOOOOD.')
-$Head = @('....OOOOOOOO....', '...OOOOOOOOOO...', '..OOOOOOOOOOOO..')
-$EyesOpen = @('..OOOOOKOOOKOO..', '..OOOOOKOOOKOO..')
-$EyesShut = @('..OOOOOOOOOOOO..', '..OOOOODOOODOO..')
 $SpriteW = 24
 $SpriteH = 16
 $BoxEyes = @{
@@ -1304,25 +1297,6 @@ function Get-BoxLook([string]$Name) {
     @($pose, $eyes, ($layers -join ','))
 }
 
-function Expand-Rows([string[]]$Rows) {
-    @(('.' * $SpriteW), ('.' * $SpriteW)) + @($Rows | ForEach-Object { '....' + $_ + '....' })
-}
-
-function Get-Frames([string]$Skin) {
-    $rows = @{
-        stand = $Top + $Head + $EyesOpen + $Arms + $Belly + @('....DD....DD....', '................')
-        walkA = $Top + $Head + $EyesOpen + $Arms + $Belly + @('...DD......DD...', '................')
-        walkB = $Top + $Head + $EyesOpen + $Arms + $Belly + @('.....DD..DD.....', '................')
-        blink = $Top + $Head + $EyesShut + $Arms + $Belly + @('....DD....DD....', '................')
-        happy = $Top + @('.D..OOOOOOOO..D.', '..DOOOOOOOOOOD..', '..OOOOOOOOOOOO..',
-            '..OOOOOKOOOKOO..', '..OOOOKOKOKOKO..', '..OOOOPOOOOOPO..', '..OOOOOOOKOOOO..') + $Belly + @('....DD....DD....', '................')
-    }
-    $frames = @{}
-    foreach ($k in $rows.Keys) { $frames[$k] = New-Sprite (Expand-Rows $rows[$k]) }
-    $frames
-}
-$Frames = Get-Frames ([string]$Config.skin)
-
 $Scale = [int]$Config.scale
 $WinW = 640
 $WinH = 280
@@ -1408,7 +1382,6 @@ $uiSign.RenderTransform.Children.Add($SignShift)
 $uiDots.RenderTransform = New-Object System.Windows.Media.TranslateTransform
 $uiPet.Width = $SpriteW * $Scale
 $uiPet.Height = $SpriteH * $Scale
-$uiPet.Source = $Frames.stand
 
 $StateBrush = @{
     working = New-Brush '#D97757'; done = New-Brush '#3FA45B'; waiting = New-Brush '#E04848'
@@ -1501,13 +1474,9 @@ function Get-MousePosition {
 function Test-Hover { $Pet.Hover -or [DateTime]::Now -lt $Pet.HoverGrace }
 
 function Set-Frame([string]$Name) {
-    if ($Config.skin -eq 'boxy') {
-        $look = Get-BoxLook $Name
-        $key = $look -join '|'
-        if ($Pet.Frame -ne $key) { $uiPet.Source = Build-Box $look[0] $look[1] $look[2]; $Pet.Frame = $key }
-        return
-    }
-    if ($Pet.Frame -ne $Name) { $uiPet.Source = $Frames[$Name]; $Pet.Frame = $Name }
+    $look = Get-BoxLook $Name
+    $key = $look -join '|'
+    if ($Pet.Frame -ne $key) { $uiPet.Source = Build-Box $look[0] $look[1] $look[2]; $Pet.Frame = $key }
 }
 
 function Set-Facing([double]$Dx) {
@@ -1985,7 +1954,7 @@ function Show-Summary {
     $order = 'question', 'waiting', 'done', 'working', 'idle'
     $active = @($all | Where-Object State -ne 'idle' | Sort-Object { [array]::IndexOf($order, $_.State) }, Order | Select-Object -First 8)
     Show-Sign (Tr 'sign.sessions') '' '#D97757'
-    if ($Config.skin -eq 'boxy') { $uiSignHearts.Text = Get-HappyHearts; $uiSignHearts.Visibility = 'Visible' }
+    $uiSignHearts.Text = Get-HappyHearts; $uiSignHearts.Visibility = 'Visible'
     $uiSignBody.Children.Clear()
     $counts = New-Object System.Windows.Controls.WrapPanel
     foreach ($st in $order) {
@@ -2404,11 +2373,10 @@ function Step-Wander([double]$Dt, $Wa) {
     if (-not (Test-Hover)) { $Pet.Timer -= $Dt }
     $Pet.BlinkT -= $Dt
     if ($Pet.BlinkT -lt 0) { $Pet.BlinkT = 2.5 + (Get-Random -Maximum 40) / 10 }
-    $boxy = $Config.skin -eq 'boxy'
     if ($Pet.Activity -and [DateTime]::Now -ge $Pet.ActivityUntil) { $Pet.Activity = '' }
-    if ($boxy -and -not $Pet.Activity -and [DateTime]::Now -ge $Pet.NextActivity -and -not (Test-Hover)) { Start-Activity }
+    if (-not $Pet.Activity -and [DateTime]::Now -ge $Pet.NextActivity -and -not (Test-Hover)) { Start-Activity }
     Set-Frame $(if ($Pet.BlinkT -lt 0.15) { 'blink' } else { 'stand' })
-    if ($boxy -and ($Pet.Activity -eq 'music' -or (-not $Pet.Activity -and (Test-AnyWorking)))) {
+    if (($Pet.Activity -eq 'music' -or (-not $Pet.Activity -and (Test-AnyWorking)))) {
         $Pet.Bob = if ([Math]::Sin($Pet.AnimT * 7) -gt 0) { [double]$Scale } else { 0.0 }
     }
     if ($Pet.Activity -eq 'dance') { Set-Facing $(if ([int]([Math]::Floor($Pet.AnimT / 0.9)) % 2) { -1 } else { 1 }) }
@@ -2425,21 +2393,21 @@ function Step-Wander([double]$Dt, $Wa) {
             Start-Arrive $x (Get-WorkArea $x ($Wa.Bottom - 50)).Bottom 'idle'
             return
         }
-        if ($boxy -and (Test-StartRandomRare)) { return }
-        if ($boxy -and (Test-StartRest)) { return }
-        if ($boxy -and (Test-StartPerch $Wa)) { return }
-        if ($boxy -and (Test-StartLedge)) { return }
-        if ($boxy -and (Test-StartPeek)) { return }
+        if ((Test-StartRandomRare)) { return }
+        if ((Test-StartRest)) { return }
+        if ((Test-StartPerch $Wa)) { return }
+        if ((Test-StartLedge)) { return }
+        if ((Test-StartPeek)) { return }
         $r = Get-Random -Maximum 100
-        if ($boxy -and $r -lt 2) { Start-React 'sneeze' 1.8; $Pet.Timer = 2.5; return }
-        if ($boxy -and $r -lt 3) { Start-React 'hiccup' 6; $Pet.Timer = 6.5; return }
-        if ($boxy -and $r -lt 9 -and (Get-HappyLevel) -eq 'sad') { Start-React 'sigh' 2.5; $Pet.Timer = 3; return }
+        if ($r -lt 2) { Start-React 'sneeze' 1.8; $Pet.Timer = 2.5; return }
+        if ($r -lt 3) { Start-React 'hiccup' 6; $Pet.Timer = 6.5; return }
+        if ($r -lt 9 -and (Get-HappyLevel) -eq 'sad') { Start-React 'sigh' 2.5; $Pet.Timer = 3; return }
         $lo = $Wa.Left + 40
         $hi = $Wa.Right - 40
         $target = $Pet.X + ((Get-Random -Minimum 120 -Maximum 520) * $(if ((Get-Random -Maximum 2) -eq 0) { -1 } else { 1 }))
         if ($target -lt $lo -or $target -gt $hi) { $target = $Pet.X - ($target - $Pet.X) }
         $Pet.TargetX = [Math]::Min($hi, [Math]::Max($lo, $target))
-        $Pet.Move = if ($boxy) { Select-Move ([Math]::Abs($Pet.TargetX - $Pet.X)) } else { '' }
+        $Pet.Move = Select-Move ([Math]::Abs($Pet.TargetX - $Pet.X))
         $Pet.MoveStartX = $Pet.X
         $Pet.Mode = 'walk'
     }
@@ -2545,7 +2513,7 @@ function Update-MouseReactions([double]$Dt) {
     $now = [DateTime]::Now
     $last = $Pet.MouseLast
     $Pet.MouseLast = $m
-    if (-not $last -or $Config.skin -ne 'boxy') { $Pet.MouseMoved = $now; return }
+    if (-not $last) { $Pet.MouseMoved = $now; return }
     $dist = [Math]::Abs($m.X - $last.X) + [Math]::Abs($m.Y - $last.Y)
     if ($dist -lt 1) { return }
     $idle = ($now - $Pet.MouseMoved).TotalSeconds
@@ -4302,12 +4270,10 @@ function Step-Dock {
     Set-Facing $(if ($spot.Side -eq 'right') { -1 } else { 1 })
     $Pet.BlinkT -= $script:TickDt
     if ($Pet.BlinkT -lt 0) { $Pet.BlinkT = 2 + (Get-Random -Maximum 30) / 10 }
-    if ($Config.skin -eq 'boxy') {
-        if ($Pet.Activity -and [DateTime]::Now -ge $Pet.ActivityUntil) { $Pet.Activity = '' }
-        if (-not $Pet.Activity -and [DateTime]::Now -ge $Pet.NextActivity -and -not (Test-Hover)) { Start-Activity }
-        if ($Pet.Activity -eq 'music' -or (-not $Pet.Activity -and (Test-AnyWorking))) {
-            $Pet.Bob = if ([Math]::Sin($Pet.AnimT * 7) -gt 0) { [double]$Scale } else { 0.0 }
-        }
+    if ($Pet.Activity -and [DateTime]::Now -ge $Pet.ActivityUntil) { $Pet.Activity = '' }
+    if (-not $Pet.Activity -and [DateTime]::Now -ge $Pet.NextActivity -and -not (Test-Hover)) { Start-Activity }
+    if ($Pet.Activity -eq 'music' -or (-not $Pet.Activity -and (Test-AnyWorking))) {
+        $Pet.Bob = if ([Math]::Sin($Pet.AnimT * 7) -gt 0) { [double]$Scale } else { 0.0 }
     }
     Set-Frame $(if ($Pet.BlinkT -lt 0.15 -or (-not $Pet.Activity -and $Pet.BlinkT -lt 0.6)) { 'blink' } else { 'stand' })
 }
@@ -4518,8 +4484,7 @@ function Set-Autostart([bool]$On) {
 
 function Show-PetMenu {
     $menu = New-Object System.Windows.Controls.ContextMenu
-    $mood = if ($Config.skin -eq 'boxy') { "   $(Get-HappyHearts)" } else { '' }
-    [void]$menu.Items.Add((New-MenuTitle "Claude pet$mood"))
+    [void]$menu.Items.Add((New-MenuTitle "Claude pet   $(Get-HappyHearts)"))
     [void]$menu.Items.Add((New-MenuSeparator))
     $found = @($RareInfo.Keys | Where-Object { $script:RareSeen[$_] }).Count
     $rares = foreach ($key in $RareInfo.Keys) {
@@ -4549,12 +4514,6 @@ function Show-PetMenu {
         (New-MenuItem (Tr 'menu.testAlert') { [void]$Pet.Queue.Add(@{ Id = 'demo'; Kind = 'demo'; Name = (Tr 'session.demo'); Leaf = 'my-project' }) })
     )))
     [void]$menu.Items.Add((New-SubMenu (Tr 'menu.look') @(
-        (New-MenuItem (Tr 'menu.boxy') {
-            $Config.skin = if ($Config.skin -eq 'boxy') { 'round' } else { 'boxy' }
-            Save-Config
-            $script:Frames = Get-Frames ([string]$Config.skin)
-            $Pet.Frame = ''
-        } ($Config.skin -eq 'boxy')),
         (New-MenuItem (Tr 'menu.hints') { $Config.showHints = -not $Config.showHints; Save-Config } ([bool]$Config.showHints)),
         (New-MenuItem (Tr 'menu.effects') { $Config.effects = -not $Config.effects; Save-Config } ([bool]$Config.effects)),
         (New-MenuItem (Tr 'menu.groupDots') { $Config.repoColors = -not $Config.repoColors; Save-Config; $script:DotsDirty = $true } ([bool]$Config.repoColors)),

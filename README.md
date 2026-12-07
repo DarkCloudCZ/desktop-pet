@@ -94,7 +94,6 @@ Settings live in `config.json`, created on first start. Most of them can also be
 | `showDoneSummary` | `true` | duration and answer excerpt on the "done" sign |
 | `showHints` | `true` | small usage hints on signs |
 | `sound` | `true` | sound on alerts |
-| `skin` | `boxy` | `boxy` or `round` |
 | `scale` | `4` | pixel size |
 | `walkSpeed` | `45` | walking speed |
 | `birthday` | `""` | `MM-dd`, triggers the birthday rarity |
