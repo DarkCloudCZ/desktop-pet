@@ -40,6 +40,7 @@ $Config = [ordered]@{
     reactToTyping = $true
     perchOnWindows = $true
     effects = $true
+    language = 'en'
 }
 function Save-Config {
     try { $Config | ConvertTo-Json | Set-Content -LiteralPath $ConfigFile -Encoding UTF8 } catch { Write-Log "config save: $_" }
@@ -525,12 +526,9 @@ function Select-Move([double]$Distance) {
     $options[(Get-Random -Maximum $options.Count)]
 }
 
-$RareInfo = [ordered]@{
-    spiderman = 'Spider-Man'; superhero = 'Superhrdina'; ufo = 'Únos UFO'; ninja = 'Ninja'; teleport = 'Teleport'
-    mushroom = 'Kouzelná houbička'; cat = 'Kočka na návštěvě'; dog = 'Pejsek'; king = 'Král'; ghost = 'Duch'; melt = 'Tání'
-    dragon = 'Drak'; meteors = 'Déšť meteorů'; rainbow = 'Duha'; zipline = 'Lanovka'; bungee = 'Bungee'; trampoline = 'Trampolína'; visit = 'Návštěva vedle'
-    pirate = 'Pirát'; knight = 'Rytíř'; robot = 'Robot'; halloween = 'Halloween'; santa = 'Santa'; birthday = 'Narozeniny'
-}
+$RareInfo = [ordered]@{}
+foreach ($k in 'spiderman', 'superhero', 'ufo', 'ninja', 'teleport', 'mushroom', 'cat', 'dog', 'king', 'ghost', 'melt', 'dragon', 'meteors',
+    'rainbow', 'zipline', 'bungee', 'trampoline', 'visit', 'pirate', 'knight', 'robot', 'halloween', 'santa', 'birthday') { $RareInfo[$k] = "rare.$k" }
 $RareFile = Join-Path $Base 'rarities.json'
 $script:LastFireworks = [DateTime]::MinValue
 $script:TrampFade = 0.0
@@ -1346,7 +1344,7 @@ $Xaml = @"
       <Border.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="2" Opacity="0.35"/></Border.Effect>
       <StackPanel>
         <DockPanel LastChildFill="True">
-          <TextBlock x:Name="SignHearts" DockPanel.Dock="Right" Visibility="Collapsed" FontFamily="Segoe UI" FontSize="13" Foreground="#E04848" Margin="12,0,0,0" VerticalAlignment="Center" ToolTip="nálada"/>
+          <TextBlock x:Name="SignHearts" DockPanel.Dock="Right" Visibility="Collapsed" FontFamily="Segoe UI" FontSize="13" Foreground="#E04848" Margin="12,0,0,0" VerticalAlignment="Center" />
           <TextBlock x:Name="SignTitle" FontFamily="Segoe UI" FontSize="14" FontWeight="SemiBold" Foreground="#2B2118" TextTrimming="CharacterEllipsis"/>
         </DockPanel>
         <TextBlock x:Name="SignText" FontFamily="Segoe UI" FontSize="12" Foreground="#6B5B4E" TextWrapping="Wrap" Margin="0,2,0,0"/>
@@ -1417,12 +1415,40 @@ $StateBrush = @{
     question = New-Brush '#E8B020'; idle = New-Brush '#A39A93'
 }
 $AlertStyle = @{
-    done = @{ Color = '#3FA45B'; Text = 'hotovo, můžeš se podívat' }
-    permission = @{ Color = '#E04848'; Text = 'čeká na tvoje povolení' }
-    question = @{ Color = '#E8B020'; Text = 'ptá se tě a čeká na odpověď' }
-    demo = @{ Color = '#D97757'; Text = 'takhle vypadá upozornění' }
+    done = @{ Color = '#3FA45B' }; permission = @{ Color = '#E04848' }; question = @{ Color = '#E8B020' }; demo = @{ Color = '#D97757' }
 }
-$StateLabel = @{ working = 'pracuje'; done = 'hotovo'; waiting = 'čeká na povolení'; question = 'ptá se tě'; idle = 'v klidu' }
+
+function Get-Languages {
+    $list = [ordered]@{}
+    foreach ($f in @(Get-ChildItem -LiteralPath (Join-Path $Base 'lang') -Filter '*.json' -ErrorAction SilentlyContinue | Sort-Object Name)) {
+        $name = $f.BaseName
+        try { $j = Get-Content -LiteralPath $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json; if ($j._name) { $name = [string]$j._name } } catch { }
+        $list[$f.BaseName] = $name
+    }
+    $list
+}
+
+function Import-Lang {
+    $script:L = @{}
+    foreach ($code in @('en', [string]$Config.language) | Select-Object -Unique) {
+        $f = Join-Path $Base "lang\$code.json"
+        if (-not (Test-Path -LiteralPath $f)) { continue }
+        try {
+            $j = Get-Content -LiteralPath $f -Raw -Encoding UTF8 | ConvertFrom-Json
+            foreach ($pr in $j.PSObject.Properties) { $script:L[$pr.Name] = [string]$pr.Value }
+        } catch { Write-Log "lang $code`: $_" }
+    }
+    $script:StateLabel = @{}
+    foreach ($k in 'working', 'done', 'waiting', 'question', 'idle') { $script:StateLabel[$k] = Tr "state.$k" }
+    $uiSignHearts.ToolTip = Tr 'sign.mood'
+}
+
+function Tr([string]$Key) {
+    $v = $script:L[$Key]
+    if ($null -eq $v) { $v = $Key }
+    if ($args.Count) { $v -f $args } else { $v }
+}
+Import-Lang
 $StateIcon = @{ working = [string][char]0x22EF; done = [string][char]0x2713; waiting = '!'; question = '?'; idle = '' }
 
 $Pet = @{
@@ -1632,7 +1658,7 @@ function Resolve-Name($Ses) {
     $branch = Get-Branch $Ses.Cwd
     if ($leaf -and $branch) { return "$leaf · $branch" }
     if ($leaf) { return $leaf }
-    'Claude session'
+    Tr 'session.default'
 }
 
 function Get-Session([string]$Id) {
@@ -1737,7 +1763,7 @@ function Get-NotificationKind($Ev) {
 }
 
 function Get-PermissionDetail([string]$Message) {
-    if ($Message -match 'permission to use (.+)$') { return "nástroj: $($Matches[1])" }
+    if ($Message -match 'permission to use (.+)$') { return (Tr 'sign.tool' $Matches[1]) }
     $Message
 }
 
@@ -1776,7 +1802,7 @@ function Invoke-PetEvent($Ev, [bool]$Fresh) {
             if ($Ev.question) {
                 Set-Waiting $ses 'question' ([string]$Ev.question) $Fresh
             } elseif ($ses.Background) {
-                $ses.Detail = "čeká na $([int]$Ev.background) úloh v pozadí"
+                $ses.Detail = Tr 'sign.background' ([int]$Ev.background)
                 Set-State $ses 'working'
             } else {
                 $ses.Detail = ''
@@ -1884,7 +1910,7 @@ function Show-SessionHint([string]$Id) {
     [void]$row.Children.Add((New-SignChip $StateLabel[$ses.State] $c $true $StateIcon[$ses.State]))
     $leaf = Get-Leaf $ses.Cwd
     if ($leaf) { [void]$row.Children.Add((New-SignChip $leaf ([System.Windows.Media.Color]::FromRgb(0x8A, 0x7D, 0x73)) $false)) }
-    if ($ses.Muted) { [void]$row.Children.Add((New-SignChip 'ztlumeno' ([System.Windows.Media.Color]::FromRgb(0x8A, 0x7D, 0x73)) $false)) }
+    if ($ses.Muted) { [void]$row.Children.Add((New-SignChip (Tr 'sign.muted') ([System.Windows.Media.Color]::FromRgb(0x8A, 0x7D, 0x73)) $false)) }
     [void]$uiSignBody.Children.Add($row)
     if ($ses.Detail -and $ses.State -in 'waiting', 'question') {
         $q = New-SignText ([string][char]0x201E + (Limit-Text $ses.Detail) + [char]0x201C) 12 '#6B5B4E'
@@ -1895,7 +1921,7 @@ function Show-SessionHint([string]$Id) {
     }
     if ($ses.State -eq 'done' -and $Config.showHints) {
         [void]$uiSignBody.Children.Add((New-SignRule))
-        [void]$uiSignBody.Children.Add((New-SignText 'klikni = viděl jsem' 11 '#A39A93'))
+        [void]$uiSignBody.Children.Add((New-SignText (Tr 'sign.clickSeen') 11 '#A39A93'))
     }
     $uiSignBody.Visibility = 'Visible'
     $Pet.Hint = $true
@@ -1949,16 +1975,16 @@ function New-SignRule {
 function Show-Summary {
     if ($Pet.Mode -eq 'alert') { return }
     $all = Get-VisibleSessions
-    $footer = if ($Pet.Mode -eq 'hold' -and $Config.showHints) { "`n(stojím, klikni a zase půjdu)" } else { '' }
+    $footer = if ($Pet.Mode -eq 'hold' -and $Config.showHints) { "`n" + (Tr 'sign.holdFooter') } else { '' }
     if ($all.Count -eq 0) {
-        $text = if ($Config.showHints) { "Až nějaká doběhne, přiběhnu.$footer" } else { '' }
-        Show-Sign 'Žádná Claude session' $text '#D97757'
+        $text = if ($Config.showHints) { (Tr 'sign.noSessionsText') + $footer } else { '' }
+        Show-Sign (Tr 'sign.noSessions') $text '#D97757'
         $Pet.Hint = $true
         return
     }
     $order = 'question', 'waiting', 'done', 'working', 'idle'
     $active = @($all | Where-Object State -ne 'idle' | Sort-Object { [array]::IndexOf($order, $_.State) }, Order | Select-Object -First 8)
-    Show-Sign "Claude sessions" '' '#D97757'
+    Show-Sign (Tr 'sign.sessions') '' '#D97757'
     if ($Config.skin -eq 'boxy') { $uiSignHearts.Text = Get-HappyHearts; $uiSignHearts.Visibility = 'Visible' }
     $uiSignBody.Children.Clear()
     $counts = New-Object System.Windows.Controls.WrapPanel
@@ -2005,8 +2031,8 @@ function Show-Summary {
     }
     $hints = @()
     if ($Config.showHints) {
-        if (@($active | Where-Object State -eq 'done').Count) { $hints += 'klik na zelenou tečku = viděl jsem' }
-        if ($footer) { $hints += 'stojím, klikni na mě a zase půjdu' }
+        if (@($active | Where-Object State -eq 'done').Count) { $hints += Tr 'sign.hintSeen' }
+        if ($footer) { $hints += Tr 'sign.hintHold' }
     }
     if ($hints.Count) {
         [void]$uiSignBody.Children.Add((New-SignRule))
@@ -2026,7 +2052,7 @@ function Show-DotMenu([string]$Id) {
     $ses = $Sessions[$Id]
     if (-not $ses) { return }
     $menu = New-Object System.Windows.Controls.ContextMenu
-    $item = New-MenuItem 'Neupozorňovat (ztlumit)' {
+    $item = New-MenuItem (Tr 'menu.mute') {
         $s = $Sessions[[string]$this.Tag]
         if ($s) { $s.Muted = -not $s.Muted; if ($s.Muted) { Remove-QueuedAlert $s.Id }; $script:DotsDirty = $true }
     } ([bool]$ses.Muted)
@@ -2209,15 +2235,15 @@ function Show-AlertSign {
     $style = $AlertStyle[$a.Kind]
     if ($a.Extra.Count -gt 0) {
         $names = @($a.Name) + @($a.Extra | ForEach-Object { $_.Name })
-        Show-Sign "Hotovo: $($names.Count) sessions" (($names | ForEach-Object { "• $_" }) -join "`n") $style.Color
+        Show-Sign (Tr 'sign.doneMany' $names.Count) (($names | ForEach-Object { "• $_" }) -join "`n") $style.Color
         $Pet.Hint = $false
         return
     }
-    $label = if ($Config.showHints) { $style.Text } else { $StateLabel[$(if ($a.Kind -eq 'permission') { 'waiting' } elseif ($a.Kind -eq 'demo') { 'working' } else { $a.Kind })] }
-    if ($a.Nudge) { $label = "pořád čeká, už $(Format-Duration (([DateTime]::Now - $Sessions[$a.Id].Changed).TotalSeconds))" }
+    $label = if ($Config.showHints) { Tr "alert.$($a.Kind)" } else { $StateLabel[$(if ($a.Kind -eq 'permission') { 'waiting' } elseif ($a.Kind -eq 'demo') { 'working' } else { $a.Kind })] }
+    if ($a.Nudge) { $label = Tr 'sign.nudge' (Format-Duration (([DateTime]::Now - $Sessions[$a.Id].Changed).TotalSeconds)) }
     $text = if ($a.Leaf -and $a.Name -notlike "*$($a.Leaf)*") { "$($a.Leaf) · $label" } else { $label }
     if ($a.Kind -eq 'done' -and $Config.showDoneSummary) {
-        if ($a.Turn -gt 0) { $text += " · běželo $(Format-Duration $a.Turn)" }
+        if ($a.Turn -gt 0) { $text += ' · ' + (Tr 'sign.ran' (Format-Duration $a.Turn)) }
         if ($a.Summary) { $text += "`n" + $a.Summary }
     }
     if ($a.Detail -and $a.Kind -ne 'done') { $text += "`n" + [char]0x201E + $a.Detail + [char]0x201C }
@@ -4207,7 +4233,7 @@ function Step-Hold {
     if ([DateTime]::Now -ge $Pet.HoldUntil) { Stop-Hold; return }
     if ($Pet.AnimT -ge $Pet.NextHoldRefresh -and $Pet.Hint) {
         $Pet.NextHoldRefresh = $Pet.AnimT + 1
-        if ($uiSignTitle.Text -eq 'Claude sessions' -or $uiSignTitle.Text -like 'Žádná*') { Show-Summary }
+        if ($uiSignTitle.Text -in (Tr 'sign.sessions'), (Tr 'sign.noSessions')) { Show-Summary }
     }
 }
 
@@ -4498,62 +4524,73 @@ function Show-PetMenu {
     $found = @($RareInfo.Keys | Where-Object { $script:RareSeen[$_] }).Count
     $rares = foreach ($key in $RareInfo.Keys) {
         if ($script:RareSeen[$key]) {
-            $item = New-MenuItem "$($RareInfo[$key]) ($($script:RareSeen[$key])×)" { [void](Start-Rare $this.Tag) }
+            $item = New-MenuItem "$(Tr $RareInfo[$key]) ($($script:RareSeen[$key])×)" { [void](Start-Rare $this.Tag) }
             $item.Tag = $key
         } else {
-            $item = New-MenuItem $(if ($key -in 'halloween', 'santa', 'birthday') { '??? (jen v určitý den)' } else { '???' }) { }
+            $item = New-MenuItem $(if ($key -in 'halloween', 'santa', 'birthday') { Tr 'menu.rareSeasonal' } else { '???' }) { }
             $item.IsEnabled = $false
         }
         $item
     }
-    [void]$menu.Items.Add((New-SubMenu "Sbírka rarit ($found/$($RareInfo.Count))" @($rares)))
-    [void]$menu.Items.Add((New-SubMenu 'Upozornění' @(
-        (New-MenuItem 'Přiběhne jen při otázce / povolení' { $Config.runTo = 'attention'; Save-Config } ($Config.runTo -eq 'attention')),
-        (New-MenuItem 'Přiběhne i při hotovo' { $Config.runTo = 'all'; Save-Config } ($Config.runTo -eq 'all')),
-        (New-MenuItem 'Nepřibíhá, hlásí na místě' { $Config.runTo = 'never'; Save-Config } ($Config.runTo -eq 'never')),
+    [void]$menu.Items.Add((New-SubMenu (Tr 'menu.rarities' $found $RareInfo.Count) @($rares)))
+    [void]$menu.Items.Add((New-SubMenu (Tr 'menu.alerts') @(
+        (New-MenuItem (Tr 'menu.runAttention') { $Config.runTo = 'attention'; Save-Config } ($Config.runTo -eq 'attention')),
+        (New-MenuItem (Tr 'menu.runAll') { $Config.runTo = 'all'; Save-Config } ($Config.runTo -eq 'all')),
+        (New-MenuItem (Tr 'menu.runNever') { $Config.runTo = 'never'; Save-Config } ($Config.runTo -eq 'never')),
         (New-MenuSeparator),
-        (New-MenuItem 'Běží k myši' { $Config.alertPosition = 'mouse'; Save-Config } ($Config.alertPosition -eq 'mouse')),
-        (New-MenuItem 'Běží do pravého dolního rohu' { $Config.alertPosition = 'corner'; Save-Config } ($Config.alertPosition -eq 'corner')),
+        (New-MenuItem (Tr 'menu.toMouse') { $Config.alertPosition = 'mouse'; Save-Config } ($Config.alertPosition -eq 'mouse')),
+        (New-MenuItem (Tr 'menu.toCorner') { $Config.alertPosition = 'corner'; Save-Config } ($Config.alertPosition -eq 'corner')),
         (New-MenuSeparator),
-        (New-MenuItem 'Hlásit i čekání na povolení' { $Config.alertOnPermission = -not $Config.alertOnPermission; Save-Config } ([bool]$Config.alertOnPermission)),
-        (New-MenuItem 'Zvuk' { $Config.sound = -not $Config.sound; Save-Config } ([bool]$Config.sound)),
-        (New-MenuItem "Připomenout, když čeká přes 5 min" { $Config.nudgeMinutes = if ([double]$Config.nudgeMinutes -gt 0) { 0 } else { 5 }; Save-Config } ([double]$Config.nudgeMinutes -gt 0)),
-        (New-MenuItem 'Na cedulce „hotovo“ i shrnutí' { $Config.showDoneSummary = -not $Config.showDoneSummary; Save-Config } ([bool]$Config.showDoneSummary)),
+        (New-MenuItem (Tr 'menu.alertPermission') { $Config.alertOnPermission = -not $Config.alertOnPermission; Save-Config } ([bool]$Config.alertOnPermission)),
+        (New-MenuItem (Tr 'menu.sound') { $Config.sound = -not $Config.sound; Save-Config } ([bool]$Config.sound)),
+        (New-MenuItem (Tr 'menu.nudge') { $Config.nudgeMinutes = if ([double]$Config.nudgeMinutes -gt 0) { 0 } else { 5 }; Save-Config } ([double]$Config.nudgeMinutes -gt 0)),
+        (New-MenuItem (Tr 'menu.doneSummary') { $Config.showDoneSummary = -not $Config.showDoneSummary; Save-Config } ([bool]$Config.showDoneSummary)),
         (New-MenuSeparator),
-        (New-MenuItem 'Vyzkoušet upozornění' { [void]$Pet.Queue.Add(@{ Id = 'demo'; Kind = 'demo'; Name = 'Ukázková session'; Leaf = 'my-project' }) })
+        (New-MenuItem (Tr 'menu.testAlert') { [void]$Pet.Queue.Add(@{ Id = 'demo'; Kind = 'demo'; Name = (Tr 'session.demo'); Leaf = 'my-project' }) })
     )))
-    [void]$menu.Items.Add((New-SubMenu 'Vzhled a chování' @(
-        (New-MenuItem 'Hranatý vzhled' {
+    [void]$menu.Items.Add((New-SubMenu (Tr 'menu.look') @(
+        (New-MenuItem (Tr 'menu.boxy') {
             $Config.skin = if ($Config.skin -eq 'boxy') { 'round' } else { 'boxy' }
             Save-Config
             $script:Frames = Get-Frames ([string]$Config.skin)
             $Pet.Frame = ''
         } ($Config.skin -eq 'boxy')),
-        (New-MenuItem 'Nápovědy v bublině' { $Config.showHints = -not $Config.showHints; Save-Config } ([bool]$Config.showHints)),
-        (New-MenuItem 'Efekty (stín, prach, konfety)' { $Config.effects = -not $Config.effects; Save-Config } ([bool]$Config.effects)),
-        (New-MenuItem 'Seskupit tečky podle repa' { $Config.repoColors = -not $Config.repoColors; Save-Config; $script:DotsDirty = $true } ([bool]$Config.repoColors)),
-        (New-MenuItem 'Píše se mnou, když píšu' { $Config.reactToTyping = -not $Config.reactToTyping; Save-Config } ([bool]$Config.reactToTyping)),
-        (New-MenuItem 'Sedá si na okna' { $Config.perchOnWindows = -not $Config.perchOnWindows; Save-Config } ([bool]$Config.perchOnWindows)),
-        (New-MenuItem 'Schovat při celé obrazovce' { $Config.hideOnFullscreen = -not $Config.hideOnFullscreen; Save-Config } ([bool]$Config.hideOnFullscreen))
+        (New-MenuItem (Tr 'menu.hints') { $Config.showHints = -not $Config.showHints; Save-Config } ([bool]$Config.showHints)),
+        (New-MenuItem (Tr 'menu.effects') { $Config.effects = -not $Config.effects; Save-Config } ([bool]$Config.effects)),
+        (New-MenuItem (Tr 'menu.groupDots') { $Config.repoColors = -not $Config.repoColors; Save-Config; $script:DotsDirty = $true } ([bool]$Config.repoColors)),
+        (New-MenuItem (Tr 'menu.typing') { $Config.reactToTyping = -not $Config.reactToTyping; Save-Config } ([bool]$Config.reactToTyping)),
+        (New-MenuItem (Tr 'menu.perch') { $Config.perchOnWindows = -not $Config.perchOnWindows; Save-Config } ([bool]$Config.perchOnWindows)),
+        (New-MenuItem (Tr 'menu.fullscreen') { $Config.hideOnFullscreen = -not $Config.hideOnFullscreen; Save-Config } ([bool]$Config.hideOnFullscreen))
     )))
-    $hotkey = if ($Config.hotkey) { "Zavolat k myši: $($Config.hotkey)" } else { 'Klávesová zkratka vypnutá' }
+    $hotkey = if ($Config.hotkey) { Tr 'menu.hotkey' $Config.hotkey } else { Tr 'menu.hotkeyOff' }
     $hotkeyItem = New-MenuItem $hotkey { }
     $hotkeyItem.IsEnabled = $false
-    [void]$menu.Items.Add((New-SubMenu 'Systém' @(
-        (New-MenuItem 'Spouštět s Windows' { Set-Autostart (-not (Test-Path -LiteralPath $StartupLink)) } (Test-Path -LiteralPath $StartupLink)),
+    $langs = foreach ($code in (Get-Languages).GetEnumerator()) {
+        $li = New-MenuItem $code.Value {
+            $Config.language = [string]$this.Tag
+            Save-Config
+            Import-Lang
+            if ($uiSign.Visibility -eq 'Visible' -and $Pet.Mode -ne 'alert') { Show-Summary }
+        } ($Config.language -eq $code.Key)
+        $li.Tag = $code.Key
+        $li
+    }
+    [void]$menu.Items.Add((New-SubMenu (Tr 'menu.language') @($langs)))
+    [void]$menu.Items.Add((New-SubMenu (Tr 'menu.system') @(
+        (New-MenuItem (Tr 'menu.autostart') { Set-Autostart (-not (Test-Path -LiteralPath $StartupLink)) } (Test-Path -LiteralPath $StartupLink)),
         $hotkeyItem,
-        (New-MenuItem 'Otevřít config.json' { Start-Process notepad.exe -ArgumentList "`"$ConfigFile`"" })
+        (New-MenuItem (Tr 'menu.openConfig') { Start-Process notepad.exe -ArgumentList "`"$ConfigFile`"" })
     )))
     [void]$menu.Items.Add((New-MenuSeparator))
     if ([DateTime]::Now -lt $Pet.DndUntil) {
-        [void]$menu.Items.Add((New-MenuItem "Zrušit nerušit (do $($Pet.DndUntil.ToString('HH:mm')))" { $Pet.DndUntil = [DateTime]::MinValue }))
+        [void]$menu.Items.Add((New-MenuItem (Tr 'menu.dndOff' $Pet.DndUntil.ToString('HH:mm')) { $Pet.DndUntil = [DateTime]::MinValue }))
     } else {
-        [void]$menu.Items.Add((New-MenuItem 'Nerušit 1 hodinu' { $Pet.DndUntil = [DateTime]::Now.AddHours(1); if ($Pet.Mode -in 'idle', 'walk', 'hold') { Start-Dock $false } }))
+        [void]$menu.Items.Add((New-MenuItem (Tr 'menu.dnd') { $Pet.DndUntil = [DateTime]::Now.AddHours(1); if ($Pet.Mode -in 'idle', 'walk', 'hold') { Start-Dock $false } }))
     }
-    [void]$menu.Items.Add((New-MenuItem 'Označit hotové jako viděné' {
+    [void]$menu.Items.Add((New-MenuItem (Tr 'menu.markSeen') {
         foreach ($ses in @($Sessions.Values)) { if ($ses.State -eq 'done') { Set-State $ses 'idle' } }
     }))
-    [void]$menu.Items.Add((New-MenuItem 'Ukončit mazlíčka' { $Window.Close() }))
+    [void]$menu.Items.Add((New-MenuItem (Tr 'menu.quit') { $Window.Close() }))
     $menu.PlacementTarget = $uiPet
     Set-MenuLook $menu
     $menu.IsOpen = $true
@@ -4898,6 +4935,7 @@ $Timer.Add_Tick({
                 elseif ($what -eq 'hold') { Start-Hold }
                 elseif ($what -eq 'dock') { Start-Dock $true }
                 elseif ($what -eq 'undock') { Stop-Dock }
+                elseif ($what -like 'lang:*') { $Config.language = $what.Substring(5); Save-Config; Import-Lang; if ($uiSign.Visibility -eq 'Visible' -and $Pet.Mode -ne 'alert') { Show-Summary } }
                 elseif ($what -eq 'menu') { Hide-Hint; Show-PetMenu }
                 elseif ($what -like 'hint:*') { $v = @(Get-VisibleSessions); Show-SessionHint $v[[int]$what.Substring(5)].Id }
                 elseif ($what -like 'evening:*') { $script:ForceEvening = $what -eq 'evening:1' }

@@ -1,119 +1,119 @@
-3|-|Ukázka všeho|Za chvíli začneme, sleduj cedulku
-8|move:|Pohyb 1/14|Chůze (nejčastější)
-7|move:sprint|Pohyb 2/14|Běh
-7|move:hop|Pohyb 3/14|Hopsání
-7|move:sneak|Pohyb 4/14|Plížení
-7|move:skate|Pohyb 5/14|Skejt
-7|move:scooter|Pohyb 6/14|Koloběžka
-7|move:rollers|Pohyb 7/14|Brusle
-7|move:roll|Pohyb 8/14|Kotrmelce
-7|move:crawl|Pohyb 9/14|Plazení s helmou
-7|move:pogo|Pohyb 10/14|Pogo tyč
-7|move:jet|Pohyb 11/14|Jetpack
-7|move:bike|Pohyb 12/14|Kolo
-7|move:rc|Pohyb 13/14|RC autíčko
-8|move:float|Pohyb 14/14|Deštník
-4|react:sneeze|Reakce 1/9|Kýchnutí
-4|react:hiccup|Reakce 2/9|Škytavka
-4|react:yawn|Reakce 3/9|Zívnutí
-4|react:startle|Reakce 4/9|Lekne se (rychlá myš)
-4|react:wave|Reakce 5/9|Mávání (návrat k PC)
-4|react:highfive|Reakce 6/9|Plácnutí si
-4|react:stretch|Reakce 7/9|Protažení po psaní
-4|react:sigh|Reakce 8/9|Povzdech (smutný)
-4|react:lookup|Reakce 9/9|Kouká na oblohu
-6|act:laptop|Práce 1/22|Notebook
-6|act:hammer|Práce 2/22|Kladivo
-6|act:spiral|Práce 3/22|Hypnotizační spirála
-6|act:energy|Práce 4/22|Energiťák
-6|act:debug|Práce 5/22|Ladí brouka s lupou
-6|act:chart|Práce 6/22|Graf
-6|act:blocks|Práce 7/22|Bloky
-6|act:phone|Práce 8/22|Telefon
-6|act:notepad|Práce 9/22|Píše do bloku
-6|act:rubik|Práce 10/22|Rubikova kostka
-6|act:papers|Práce 11/22|Papíry
-6|act:science|Práce 12/22|Laborka (vědec)
-6|act:nervous|Práce 13/22|Nervózně kouká na hodiny
-6|act:think|Práce 14/22|Přemýšlí
-6|act:idea|Práce 15/22|Nápad
-6|act:music|Práce 16/22|Sluchátka
-6|act:coffee|Práce 17/22|Kafe
-6|act:pizza|Práce 18/22|Pizza
-6|act:magic|Práce 19/22|Kouzla
-6|act:lunch|Práce 20/22|Oběd (poledne)
-6|act:trophy|Práce 21/22|Medaile (5/10/20 hotových)
-6|act:party|Práce 22/22|Párty
-6|act:cook|Volno 1/34|Vaření
-6|act:read|Volno 2/34|Čtení
-6|act:news|Volno 3/34|Noviny
-6|act:detective|Volno 4/34|Detektiv
-6|act:shades|Volno 5/34|Brýle
-6|act:hat|Volno 6/34|Klobouk
-6|act:game|Volno 7/34|Hry
-6|act:ball|Volno 8/34|Míček
-8|act:plant|Volno 9/34|Kytka (vykvete)
-6|act:paint|Volno 10/34|Malování
-6|act:artist|Volno 11/34|Malíř s paletou
-6|act:exercise|Volno 12/34|Činka
-6|act:jumprope|Volno 13/34|Švihadlo
-6|act:dance|Volno 14/34|Tanec
-6|act:rain|Volno 15/34|Mráček
-6|act:kite|Volno 16/34|Drak (papírový)
-6|act:gentleman|Volno 17/34|Gentleman
-6|act:space|Volno 18/34|Astronaut
-6|act:guitar|Volno 19/34|Kytara
-6|act:drums|Volno 20/34|Bubny
-6|act:trumpet|Volno 21/34|Trumpeta
-10|act:fish|Volno 22/34|Rybaření
-6|act:bubbles|Volno 23/34|Bublifuk
-6|act:icecream|Volno 24/34|Zmrzlina
-6|act:juggle|Volno 25/34|Žonglování
-6|act:camera|Volno 26/34|Focení
-6|act:umbrella|Volno 27/34|Deštník
-6|act:cold|Volno 28/34|Zima se šálou
-6|act:sunbathe|Volno 29/34|Opalování
-6|act:meditate|Volno 30/34|Meditace
-6|act:balloon|Volno 31/34|Balónek
-6|act:tea|Volno 32/34|Čaj
-6|act:chess|Volno 33/34|Šachy
-6|act:gum|Volno 34/34|Žvýkačka
-12|spiderman|Rarita 1/17|Spider-Man
-10|superhero|Rarita 2/17|Superhrdina
-16|ufo|Rarita 3/17|Únos UFO
-14|ninja|Rarita 4/17|Ninja
-6|teleport|Rarita 5/17|Teleport
-16|mushroom|Rarita 6/17|Kouzelná houbička
-12|cat|Rarita 7/17|Kočka na návštěvě
-12|dog|Rarita 8/17|Pejsek
-8|dragon|Rarita 9/17|Drak přes obrazovku
-8|meteors|Rarita 10/17|Déšť meteorů
-10|rainbow|Rarita 11/17|Duha
-8|king|Rarita 12/17|Král
-8|ghost|Rarita 13/17|Duch
-8|melt|Rarita 14/17|Tání
-8|pirate|Rarita 15/17|Pirát s papouškem
-8|knight|Rarita 16/17|Rytíř
-8|robot|Rarita 17/17|Robot
-8|halloween|Sezónní 1/3|Halloween
-8|santa|Sezónní 2/3|Santa
-8|birthday|Sezónní 3/3|Narozeniny
-20|perch:perch|Okno 1/5|Sedí na horní hraně okna (klikni do nemaximalizovaného okna)
-6|pact:telescope|Nahoře 1/5|Dalekohled
-6|pact:bubblesdown|Nahoře 2/5|Bubliny dolů
-6|pact:fishdown|Nahoře 3/5|Rybaří dolů
-6|pact:plane|Nahoře 4/5|Vlaštovka
-6|pact:wavedown|Nahoře 5/5|Mává dolů
-20|perch:climb|Okno 2/5|Šplhá po boční hraně okna
-20|spotcorner|Okno 3/5|Sedí na rohu okna
-15|perch:hang|Okno 4/5|Spider na vlákně
-4|winhop|Okno 5/5|Most na vedlejší okno (potřebuje druhé okno vedle)
-20|rest:hammock|Odpočinek 1/4|Hamaka
-20|rest:swing|Odpočinek 2/4|Houpačka
-20|rest:net|Odpočinek 3/4|Hamaka v rohu
-20|rest:shelf|Odpočinek 4/4|Polička na kraji
-20|spotchair|Vzácné 1/2|Houpací křeslo s lampou
-20|spottent|Vzácné 2/2|Stan
-12|zipline|Rarita|Lanovka
-10|bungee|Rarita|Bungee
-4|-|Konec ukázky|Díky!
+3|-|Showcase|Starting soon, watch the sign
+8|move:|Movement 1/14|Walk (most common)
+7|move:sprint|Movement 2/14|Run
+7|move:hop|Movement 3/14|Hop
+7|move:sneak|Movement 4/14|Sneak
+7|move:skate|Movement 5/14|Skateboard
+7|move:scooter|Movement 6/14|Scooter
+7|move:rollers|Movement 7/14|Roller skates
+7|move:roll|Movement 8/14|Somersaults
+7|move:crawl|Movement 9/14|Crawl with a helmet
+7|move:pogo|Movement 10/14|Pogo stick
+7|move:jet|Movement 11/14|Jetpack
+7|move:bike|Movement 12/14|Bike
+7|move:rc|Movement 13/14|RC car
+8|move:float|Movement 14/14|Umbrella
+4|react:sneeze|Reaction 1/9|Sneeze
+4|react:hiccup|Reaction 2/9|Hiccup
+4|react:yawn|Reaction 3/9|Yawn
+4|react:startle|Reaction 4/9|Startled (fast mouse)
+4|react:wave|Reaction 5/9|Wave (back at the PC)
+4|react:highfive|Reaction 6/9|High five
+4|react:stretch|Reaction 7/9|Stretch after typing
+4|react:sigh|Reaction 8/9|Sigh (sad)
+4|react:lookup|Reaction 9/9|Looks at the sky
+6|act:laptop|Work 1/22|Laptop
+6|act:hammer|Work 2/22|Hammer
+6|act:spiral|Work 3/22|Hypno spiral
+6|act:energy|Work 4/22|Energy drink
+6|act:debug|Work 5/22|Debugs a bug with a magnifier
+6|act:chart|Work 6/22|Chart
+6|act:blocks|Work 7/22|Blocks
+6|act:phone|Work 8/22|Phone
+6|act:notepad|Work 9/22|Notepad
+6|act:rubik|Work 10/22|Rubik's cube
+6|act:papers|Work 11/22|Papers
+6|act:science|Work 12/22|Lab
+6|act:nervous|Work 13/22|Nervously watches the clock
+6|act:think|Work 14/22|Thinking
+6|act:idea|Work 15/22|Idea
+6|act:music|Work 16/22|Headphones
+6|act:coffee|Work 17/22|Coffee
+6|act:pizza|Work 18/22|Pizza
+6|act:magic|Work 19/22|Magic
+6|act:lunch|Work 20/22|Lunch (noon)
+6|act:trophy|Work 21/22|Medal (5/10/20 done)
+6|act:party|Work 22/22|Party
+6|act:cook|Free time 1/34|Cooking
+6|act:read|Free time 2/34|Reading
+6|act:news|Free time 3/34|Newspaper
+6|act:detective|Free time 4/34|Detective
+6|act:shades|Free time 5/34|Shades
+6|act:hat|Free time 6/34|Hat
+6|act:game|Free time 7/34|Games
+6|act:ball|Free time 8/34|Ball
+8|act:plant|Free time 9/34|Plant (blooms)
+6|act:paint|Free time 10/34|Painting
+6|act:artist|Free time 11/34|Artist with a palette
+6|act:exercise|Free time 12/34|Dumbbell
+6|act:jumprope|Free time 13/34|Jump rope
+6|act:dance|Free time 14/34|Dance
+6|act:rain|Free time 15/34|Rain cloud
+6|act:kite|Free time 16/34|Kite
+6|act:gentleman|Free time 17/34|Gentleman
+6|act:space|Free time 18/34|Astronaut
+6|act:guitar|Free time 19/34|Guitar
+6|act:drums|Free time 20/34|Drums
+6|act:trumpet|Free time 21/34|Trumpet
+10|act:fish|Free time 22/34|Fishing
+6|act:bubbles|Free time 23/34|Bubbles
+6|act:icecream|Free time 24/34|Ice cream
+6|act:juggle|Free time 25/34|Juggling
+6|act:camera|Free time 26/34|Camera
+6|act:umbrella|Free time 27/34|Umbrella
+6|act:cold|Free time 28/34|Cold with a scarf
+6|act:sunbathe|Free time 29/34|Sunbathing
+6|act:meditate|Free time 30/34|Meditation
+6|act:balloon|Free time 31/34|Balloon
+6|act:tea|Free time 32/34|Tea
+6|act:chess|Free time 33/34|Chess
+6|act:gum|Free time 34/34|Bubble gum
+12|spiderman|Rarity 1/17|Spider-Man
+10|superhero|Rarity 2/17|Superhero
+16|ufo|Rarity 3/17|UFO abduction
+14|ninja|Rarity 4/17|Ninja
+6|teleport|Rarity 5/17|Teleport
+16|mushroom|Rarity 6/17|Magic mushroom
+12|cat|Rarity 7/17|Cat visit
+12|dog|Rarity 8/17|Doggo
+8|dragon|Rarity 9/17|Dragon
+8|meteors|Rarity 10/17|Meteor shower
+10|rainbow|Rarity 11/17|Rainbow
+8|king|Rarity 12/17|King
+8|ghost|Rarity 13/17|Ghost
+8|melt|Rarity 14/17|Melting
+8|pirate|Rarity 15/17|Pirate with a parrot
+8|knight|Rarity 16/17|Knight
+8|robot|Rarity 17/17|Robot
+8|halloween|Seasonal 1/3|Halloween
+8|santa|Seasonal 2/3|Santa
+8|birthday|Seasonal 3/3|Birthday
+20|perch:perch|Window 1/5|Sits on the top edge (click into a non maximized window)
+6|pact:telescope|On top 1/5|Telescope
+6|pact:bubblesdown|On top 2/5|Bubbles down
+6|pact:fishdown|On top 3/5|Fishing down
+6|pact:plane|On top 4/5|Paper plane
+6|pact:wavedown|On top 5/5|Waves down
+20|perch:climb|Window 2/5|Climbs the side of the window
+20|spotcorner|Window 3/5|Sits on the window corner
+15|perch:hang|Window 4/5|Hangs on a thread
+4|winhop|Window 5/5|Bridge to the next window (needs a second window beside)
+20|rest:hammock|Rest 1/4|Hammock
+20|rest:swing|Rest 2/4|Swing
+20|rest:net|Rest 3/4|Corner hammock
+20|rest:shelf|Rest 4/4|Shelf on the edge
+20|spotchair|Rare spot 1/2|Rocking chair with a lamp
+20|spottent|Rare spot 2/2|Tent
+12|zipline|Rarity|Zipline
+10|bungee|Rarity|Bungee
+4|-|End of showcase|Thanks!

@@ -4,8 +4,6 @@ A small pixel creature that lives on your Windows desktop and keeps an eye on ev
 
 ![Some of the pet's looks](docs/looks.png)
 
-> The in-app texts (signs, menus, tooltips) are in Czech.
-
 ## Requirements
 
 - Windows 10 or 11
@@ -15,18 +13,20 @@ A small pixel creature that lives on your Windows desktop and keeps an eye on ev
 
 ## Install
 
-The pet expects to live in `~/.claude/desktop-pet`.
+The easiest way is to ask Claude Code: *"Install the desktop pet from https://github.com/DarkCloudCZ/desktop-pet"*. The repo has a `CLAUDE.md` that tells Claude how.
+
+Manually: the pet expects to live in `~/.claude/desktop-pet`.
 
 ```
 git clone <this repo> %USERPROFILE%\.claude\desktop-pet
 python %USERPROFILE%\.claude\desktop-pet\install.py
 ```
 
-`install.py` adds the hooks to `~/.claude/settings.json` (a backup is written to `settings.json.pre-pet`). The hooks apply to sessions started after the install. The first hook event starts the pet automatically.
+Add `--lang cs` for Czech. `install.py` adds the hooks to `~/.claude/settings.json` (a backup is written to `settings.json.pre-pet`). The hooks apply to sessions started after the install. The first hook event starts the pet automatically.
 
 - Start manually: `python pet_hook.py --start`
-- Stop: right click > Ukončit, or `powershell -File stop-pet.ps1`
-- Start with Windows: right click > Systém (creates a Startup shortcut to `launch.vbs`)
+- Stop: right click > Quit pet, or `powershell -File stop-pet.ps1`
+- Start with Windows: right click > System (creates a Startup shortcut to `launch.vbs`)
 - Uninstall the hooks: `python install.py --uninstall`
 
 Without the hooks the pet only knows "working" and "done" (from the Claude Code session registry). Questions and permission prompts need the hooks.
@@ -65,10 +65,16 @@ Each session is a dot above the pet's head.
 - **Resting spots**: every few minutes it may pick a hammock, a swing, a hammock strung across a corner, or a small shelf on the screen edge. Each can hang from the top edge of the active window or from the monitor edge. Clicking it while it rests makes it stay longer.
 - **Windows**: it stands on the top edge of the active window, climbs its side, sits on its corner with legs dangling, hangs on a thread from maximized windows, peeks over the top edge, and sometimes builds a rope bridge to a neighbouring window.
 - **Rare spots**: a rocking chair with a reading lamp and a small tent.
-- **Rarities**: one shared pool, first one after 10 to 30 minutes. A UFO abduction, a ninja, a teleport, a dragon flying by, a meteor shower, a rainbow, costumes, a visiting cat or dog, seasonal ones (Halloween, Santa, your birthday) and more. Right click > Sbírka rarit shows what you've found and lets you replay it.
+- **Rarities**: one shared pool, first one after 10 to 30 minutes. A UFO abduction, a ninja, a teleport, a dragon flying by, a meteor shower, a rainbow, costumes, a visiting cat or dog, seasonal ones (Halloween, Santa, your birthday) and more. Right click > Rarity collection shows what you've found and lets you replay it.
 - **Moods**: hearts in the summary. Petting, high fives and finished tasks make it happier. Shaking it, angering it or ignoring it for a long time makes it sad.
 
 It hides during fullscreen apps, has a one hour do not disturb mode, and quits by itself 10 minutes after the last session ends.
+
+## Language
+
+English by default, Czech included. Switch it in right click > Language (applies immediately), with `install.py --lang cs`, or with `"language"` in `config.json`.
+
+Want another language? Ask Claude Code: *"Add a German translation to my desktop pet"*. Texts live in `lang/<code>.json`, a missing key falls back to English, and the new language shows up in the menu automatically.
 
 ## Configuration
 
@@ -98,6 +104,7 @@ Settings live in `config.json`, created on first start. Most of them can also be
 | `perchOnWindows` | `true` | windows, resting spots and bridges |
 | `reactToTyping` | `true` | types along with you (only counts key presses, reads nothing) |
 | `effects` | `true` | shadow, particles, squash on landing, smooth turning |
+| `language` | `en` | `en`, `cs` or any `lang/<code>.json` |
 
 ## Files
 
@@ -108,6 +115,8 @@ Settings live in `config.json`, created on first start. Most of them can also be
 | `install.py` | Adds or removes the hooks in `~/.claude/settings.json`. |
 | `launch.vbs` | Starts the pet without a console window. |
 | `stop-pet.ps1` | Stops the pet. |
+| `lang/*.json` | UI texts per language. |
+| `CLAUDE.md` | Instructions for Claude Code (install, configure, translate). |
 | `dev/demo.sh` | Plays a showcase of movements, activities, spots and rarities. |
 
 ## Debugging
@@ -115,7 +124,7 @@ Settings live in `config.json`, created on first start. Most of them can also be
 The pet logs to `pet.log`. It also watches two request files in its folder:
 
 - `snapshot.request`: writes `snapshot.png`, `snapshot-overlay.png` and `snapshot.json` (state, sessions, tick timing, memory). With the text `looks` it also renders `snapshot-looks.png`.
-- `rare.request`: runs one command, for example `ufo`, `act:coffee`, `move:skate`, `react:sneeze`, `rest:hammock:window`, `spotchair`, `perch:climb`, `scene:eureka`, `burst:confetti`, `say:Title|Text`, `dock`, `undock`, `hide`.
+- `rare.request`: runs one command, for example `ufo`, `act:coffee`, `move:skate`, `react:sneeze`, `rest:hammock:window`, `spotchair`, `perch:climb`, `scene:eureka`, `burst:confetti`, `say:Title|Text`, `lang:cs`, `dock`, `undock`, `hide`.
 
 `bash dev/demo.sh` walks through most of it, one sign per step.
 
