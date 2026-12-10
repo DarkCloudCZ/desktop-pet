@@ -29,7 +29,7 @@ function Test-NewVersion {
             Select-Object -First 3 | ForEach-Object { [string][char]0x2022 + ' ' + (Limit-Text $_ 80) })
         $u.Pending = @{ Version = $ver; Notes = $notes }
     }
-    if ($u.Pending -and $Pet.Mode -in 'idle', 'walk' -and -not $Pet.Alert -and $uiSign.Visibility -ne 'Visible') {
+    if ($u.Pending -and $Pet.Mode -eq 'idle' -and -not $Pet.Hop -and -not $Pet.Alert -and $uiSign.Visibility -ne 'Visible') {
         $p = $u.Pending
         $u.Pending = $null
         $seen = Read-UpdateSeen
@@ -38,6 +38,8 @@ function Test-NewVersion {
         Show-Sign (Tr 'sign.newVersion' $p.Version) ((@($p.Notes) + (Tr 'sign.updateHow')) -join "`n") '#5B9BD5'
         $Pet.Hint = $false
         $u.HideAt = $now.AddSeconds(20)
+        $Pet.Timer = [Math]::Max($Pet.Timer, 21.0)
+        if ($Pet.NextActivity -lt $u.HideAt) { $Pet.NextActivity = $u.HideAt }
         return
     }
     if ($u.Task -or $now -lt $u.Next) { return }
