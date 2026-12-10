@@ -200,5 +200,9 @@
   "anim.burst:hearts": "Srdíčka",
   "anim.burst:stars": "Hvězdičky",
   "anim.groupdone": "Velká oslava",
-  "anim.fireworks": "Ohňostroj"
+  "anim.fireworks": "Ohňostroj",
+  "menu.checkUpdates": "Kontrolovat nové verze",
+  "menu.version": "Verze {0}",
+  "sign.newVersion": "Nová verze peta {0}",
+  "sign.updateHow": "Aktualizace: git pull, nebo řekni Claudovi"
 }

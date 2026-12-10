@@ -1,4 +1,7 @@
-"""Adds (or with --uninstall removes) the desktop pet hooks in ~/.claude/settings.json. --lang <code> sets the pet language."""
+"""Adds (or with --uninstall removes) the desktop pet hooks in ~/.claude/settings.json.
+
+Options: --lang <code>, --update-check / --no-update-check. Asks when run in a terminal without them.
+"""
 import json
 import os
 import shutil
@@ -46,23 +49,58 @@ def install(hooks):
         hooks.setdefault(event, []).append(group)
 
 
-def set_language(code):
-    if not os.path.exists(os.path.join(BASE, "lang", code + ".json")):
-        sys.exit(f"Unknown language '{code}', available: " + ", ".join(sorted(f[:-5] for f in os.listdir(os.path.join(BASE, "lang")))))
+def languages():
+    return sorted(f[:-5] for f in os.listdir(os.path.join(BASE, "lang")) if f.endswith(".json"))
+
+
+def update_config(**values):
     config = {}
     if os.path.exists(CONFIG):
         with open(CONFIG, encoding="utf-8-sig") as f:
             config = json.load(f)
-    config["language"] = code
+    config.update(values)
     with open(CONFIG, "w", encoding="utf-8") as f:
         json.dump(config, f, indent=2, ensure_ascii=False)
         f.write("\n")
-    print(f"Language: {code} (restart the pet to apply)")
+
+
+def ask(prompt):
+    try:
+        return input(prompt).strip()
+    except EOFError:
+        return None
+
+
+def ask_options():
+    lang = sys.argv[sys.argv.index("--lang") + 1] if "--lang" in sys.argv else None
+    check = True if "--update-check" in sys.argv else False if "--no-update-check" in sys.argv else None
+    if sys.stdin.isatty():
+        if lang is None:
+            answer = ask(f"Language [{'/'.join(languages())}] (en): ")
+            lang = None if answer is None else answer or "en"
+        if check is None:
+            answer = ask("Check once a day for a new version? Only reads the latest release from GitHub, sends nothing. [Y/n]: ")
+            check = None if answer is None else answer.lower() not in ("n", "no")
+    if lang and lang not in languages():
+        sys.exit(f"Unknown language '{lang}', available: " + ", ".join(languages()))
+    values = {}
+    if lang:
+        values["language"] = lang
+    if check is not None:
+        values["checkUpdates"] = check
+    if check is False:
+        script = os.path.join(BASE, "update-check.ps1")
+        if os.path.exists(script):
+            os.remove(script)
+            print("Removed update-check.ps1, the pet has no network code now.")
+    if values:
+        update_config(**values)
+        print("Settings: " + ", ".join(f"{k}={v}" for k, v in values.items()))
 
 
 def main():
-    if "--lang" in sys.argv:
-        set_language(sys.argv[sys.argv.index("--lang") + 1])
+    if "--uninstall" not in sys.argv:
+        ask_options()
     with open(SETTINGS, encoding="utf-8") as f:
         settings = json.load(f)
     shutil.copyfile(SETTINGS, SETTINGS + ".pre-pet")

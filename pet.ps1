@@ -40,6 +40,7 @@ $Config = [ordered]@{
     perchOnWindows = $true
     effects = $true
     language = 'en'
+    checkUpdates = $true
 }
 function Save-Config {
     try { $Config | ConvertTo-Json | Set-Content -LiteralPath $ConfigFile -Encoding UTF8 } catch { Write-Log "config save: $_" }
@@ -51,6 +52,8 @@ if (Test-Path -LiteralPath $ConfigFile) {
         if (@($json.PSObject.Properties).Count -lt $Config.Count) { Save-Config }
     } catch { Write-Log "config read: $_" }
 } else { Save-Config }
+$PetVersion = try { (Get-Content -LiteralPath (Join-Path $Base 'VERSION') -Raw).Trim() } catch { '' }
+if ($PetVersion -notmatch '^\d+\.\d+\.\d+$') { $PetVersion = '0.0.0' }
 
 Add-Type -Namespace ClaudePet -Name Native -MemberDefinition @'
 [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr hWnd, int nIndex);
@@ -4535,11 +4538,16 @@ function Show-PetMenu {
         $li
     }
     [void]$menu.Items.Add((New-SubMenu (Tr 'menu.language') @($langs)))
-    [void]$menu.Items.Add((New-SubMenu (Tr 'menu.system') @(
+    $versionItem = New-MenuItem (Tr 'menu.version' $PetVersion) { }
+    $versionItem.IsEnabled = $false
+    $sys = @(
         (New-MenuItem (Tr 'menu.autostart') { Set-Autostart (-not (Test-Path -LiteralPath $StartupLink)) } (Test-Path -LiteralPath $StartupLink)),
         $hotkeyItem,
         (New-MenuItem (Tr 'menu.openConfig') { Start-Process notepad.exe -ArgumentList "`"$ConfigFile`"" })
-    )))
+    )
+    if ($script:Upd) { $sys += New-MenuItem (Tr 'menu.checkUpdates') { $Config.checkUpdates = -not $Config.checkUpdates; Save-Config } ([bool]$Config.checkUpdates) }
+    $sys += $versionItem
+    [void]$menu.Items.Add((New-SubMenu (Tr 'menu.system') $sys))
     [void]$menu.Items.Add((New-MenuSeparator))
     if ([DateTime]::Now -lt $Pet.DndUntil) {
         [void]$menu.Items.Add((New-MenuItem (Tr 'menu.dndOff' $Pet.DndUntil.ToString('HH:mm')) { $Pet.DndUntil = [DateTime]::MinValue }))
@@ -4758,6 +4766,7 @@ $Window.Add_Loaded({
 function Invoke-PetCommand([string]$what) {
     if ($what -like 'say:*') { $s = $what.Substring(4) -split '\|', 2; Show-Sign $s[0] $(if ($s.Count -gt 1) { $s[1] } else { '' }) '#5B9BD5'; $Pet.Hint = $false }
     elseif ($what -like 'anim:*') { Request-Animation $what.Substring(5) }
+    elseif ($what -eq 'update') { if ($script:Upd) { $script:Upd.Next = [DateTime]::Now } }
     elseif ($what -eq 'hide') { Hide-Sign }
     elseif ($what -eq 'hold') { Start-Hold }
     elseif ($what -eq 'dock') { Start-Dock $true }
@@ -4833,6 +4842,9 @@ function New-AnimMenu($Extra) {
     }
     New-SubMenu (Tr 'menu.animations') @(@($sections) + @(New-MenuSeparator) + @($Extra))
 }
+
+$UpdateCheckFile = Join-Path $Base 'update-check.ps1'
+if (Test-Path -LiteralPath $UpdateCheckFile) { . $UpdateCheckFile }
 
 $SnapshotRequest = Join-Path $Base 'snapshot.request'
 $SwingRequest = Join-Path $Base 'swing.request'
@@ -4993,6 +5005,7 @@ $Timer.Add_Tick({
         Update-Typing
         if ($now -ge $script:NextSecond) {
             $script:NextSecond = $now + 1
+            if ($Config.checkUpdates -and $script:Upd) { Test-NewVersion }
             $heat = 0.0
             foreach ($ses in $Sessions.Values) { if ($ses.State -eq 'working' -and $ses.TurnStart) { $heat = [Math]::Max($heat, ([DateTime]::Now - $ses.TurnStart).TotalMinutes) } }
             $script:HeatMin = $heat

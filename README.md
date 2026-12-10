@@ -22,7 +22,7 @@ git clone <this repo> %USERPROFILE%\.claude\desktop-pet
 python %USERPROFILE%\.claude\desktop-pet\install.py
 ```
 
-Add `--lang cs` for Czech. `install.py` adds the hooks to `~/.claude/settings.json` (a backup is written to `settings.json.pre-pet`). The hooks apply to sessions started after the install. The first hook event starts the pet automatically.
+In a terminal `install.py` asks for the language and whether to check for new versions (see [Updates and privacy](#updates-and-privacy)). You can also pass `--lang cs` and `--update-check` or `--no-update-check`. It adds the hooks to `~/.claude/settings.json` (a backup is written to `settings.json.pre-pet`). The hooks apply to sessions started after the install. The first hook event starts the pet automatically.
 
 - Start manually: `python pet_hook.py --start`
 - Stop: right click > Quit pet, or `powershell -File stop-pet.ps1`
@@ -70,6 +70,16 @@ Each session is a dot above the pet's head.
 
 It hides during fullscreen apps, has a one hour do not disturb mode, and quits by itself 10 minutes after the last session ends.
 
+## Updates and privacy
+
+The pet runs fully on your machine. Its only network code is the optional update check in `update-check.ps1`: once a day it reads the latest release of this repository from the GitHub API (`api.github.com`) and, when it is newer than your `VERSION`, shows a sign with the version and its notes (at most twice per version). It never downloads or runs code, never updates itself and sends nothing; GitHub only sees your IP, as with any page visit. Release notes are shown as plain text only.
+
+You decide during the install. Choosing no deletes `update-check.ps1`, so the pet contains no network code at all; you can also delete it any time yourself (git will list it as deleted, that is fine). With the file kept, toggle the check in right click > System or with `checkUpdates` in `config.json`.
+
+Nothing else leaves your computer: no telemetry, no session content. The hook reads session transcripts locally (title and the start of the last answer), and typing reactions only count key presses.
+
+To update: `git pull` in `~/.claude/desktop-pet`, or ask Claude Code to update the pet. Your current version is in right click > System.
+
 ## Language
 
 English by default, Czech included. Switch it in right click > Language (applies immediately), with `install.py --lang cs`, or with `"language"` in `config.json`.
@@ -104,6 +114,7 @@ Settings live in `config.json`, created on first start. Most of them can also be
 | `reactToTyping` | `true` | types along with you (only counts key presses, reads nothing) |
 | `effects` | `true` | shadow, particles, squash on landing, smooth turning |
 | `language` | `en` | `en`, `cs` or any `lang/<code>.json` |
+| `checkUpdates` | `true` | daily check for a new release, needs `update-check.ps1` |
 
 ## Files
 
@@ -112,6 +123,8 @@ Settings live in `config.json`, created on first start. Most of them can also be
 | `pet_hook.py` | Claude Code hook. Writes the event to `events/` and starts the pet if it isn't running. |
 | `pet.ps1` | The pet itself (PowerShell + WPF). Reads session names from `~/.claude/sessions/*.json`. |
 | `install.py` | Adds or removes the hooks in `~/.claude/settings.json`. |
+| `update-check.ps1` | Optional daily check for a new release, the only network code. Safe to delete. |
+| `VERSION` | Installed version. |
 | `launch.vbs` | Starts the pet without a console window. |
 | `stop-pet.ps1` | Stops the pet. |
 | `lang/*.json` | UI texts per language. |
@@ -123,9 +136,18 @@ Settings live in `config.json`, created on first start. Most of them can also be
 The pet logs to `pet.log`. It also watches two request files in its folder:
 
 - `snapshot.request`: writes `snapshot.png`, `snapshot-overlay.png` and `snapshot.json` (state, sessions, tick timing, memory). With the text `looks` it also renders `snapshot-looks.png`.
-- `rare.request`: runs one command, for example `ufo`, `act:coffee`, `move:skate`, `react:sneeze`, `rest:hammock:window`, `spotchair`, `perch:climb`, `scene:eureka`, `burst:confetti`, `say:Title|Text`, `lang:cs`, `dock`, `undock`, `hide`.
+- `rare.request`: runs one command, for example `ufo`, `act:coffee`, `move:skate`, `react:sneeze`, `rest:hammock:window`, `spotchair`, `perch:climb`, `scene:eureka`, `burst:confetti`, `say:Title|Text`, `lang:cs`, `update` (runs the version check now), `dock`, `undock`, `hide`.
 
 `bash dev/demo.sh` walks through most of it, one sign per step.
+
+## Contributing
+
+Pull requests are welcome, especially new animations, activities, rarities and translations. The easiest way is to ask Claude Code, e.g. *"Add a yoga activity to the desktop pet and open a pull request"*; `CLAUDE.md` explains where things live.
+
+- Looks and activities: `Get-BoxLook` and the activity lists in `pet.ps1`
+- Labels: add every new key to all files in `lang/`
+- Try it with `rare.request` (e.g. `act:yoga`) or `bash dev/demo.sh`
+- One feature per pull request, ideally with a screenshot or GIF
 
 ## Contact
 

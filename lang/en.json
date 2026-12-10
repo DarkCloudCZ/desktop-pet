@@ -200,5 +200,9 @@
   "anim.burst:hearts": "Hearts",
   "anim.burst:stars": "Stars",
   "anim.groupdone": "Big celebration",
-  "anim.fireworks": "Fireworks"
+  "anim.fireworks": "Fireworks",
+  "menu.checkUpdates": "Check for new versions",
+  "menu.version": "Version {0}",
+  "sign.newVersion": "New pet version {0}",
+  "sign.updateHow": "Update: git pull, or ask Claude"
 }
