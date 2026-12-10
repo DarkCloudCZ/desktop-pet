@@ -1,4 +1,4 @@
-# The only network code of the pet: once a day reads the latest GitHub release and shows a sign when it is newer.
+﻿# The only network code of the pet: once a day reads the latest GitHub release and shows a sign when it is newer.
 # Delete this file to remove it; the pet works the same without it.
 Add-Type -AssemblyName System.Net.Http
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
