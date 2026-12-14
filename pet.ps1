@@ -155,7 +155,7 @@ $Palette = @{ 'O' = New-Color '#D97757'; 'D' = New-Color '#A3502F'; 'K' = New-Co
     'B' = New-Color '#3F5FB5'; 'Q' = New-Color '#E8B020'; 'R' = New-Color '#E04848'; 'G' = New-Color '#7A7A7A'
     'W' = New-Color '#FFFFFF'; 'H' = New-Color '#E5484D'; 'N' = New-Color '#2E2420'; 'M' = New-Color '#7A5238'
     'C' = New-Color '#8B2E2E'; 'U' = New-Color '#3B4FA0'; 'T' = New-Color '#6FE0D2'; 'S' = New-Color '#BDBDBD'; 'Y' = New-Color '#F5D142'; 'V' = New-Color '#5BAA4A'; 'Z' = New-Color '#1E90FF'
-    'A' = New-Color '#F48FB1'; 'E' = New-Color '#A8D8F0'; 'F' = New-Color '#4E6B3A'; 'I' = New-Color '#F7C6D9'; 'J' = New-Color '#8E5BC2' }
+    'A' = New-Color '#F48FB1'; 'E' = New-Color '#A8D8F0'; 'F' = New-Color '#4E6B3A'; 'I' = New-Color '#F7C6D9'; 'J' = New-Color '#8E5BC2'; 'X' = New-Color '#C9A46A' }
 
 function New-Sprite([string[]]$Rows) {
     $sh = $Rows.Count
@@ -371,8 +371,9 @@ $BoxLayers = @{
     antenna = @(@(-3, 11, 'R'), @(-2, 11, 'G'), @(-1, 11, 'G'), @(4, 9, 'Y.Y.Y.'))
     vampire = @(@(0, 5, 'KK'), @(1, 3, 'KKK'), @(2, 3, 'KKK'), @(3, 2, 'KKKK'), @(4, 2, 'KKKK'), @(5, 1, 'KKKKK'), @(0, 7, 'R'), @(0, 16, 'R'), @(4, 10, 'W..W'))
     pumpkin = @(@(1, 21, 'V'), @(2, 19, '.QQQ.'), @(3, 19, 'QKQKQ'), @(4, 19, 'QQQQQ'), @(5, 19, 'QKKKQ'), @(6, 20, 'QQQ'))
-    santa = @(@(-4, 15, 'W'), @(-3, 13, 'RR'), @(-2, 10, 'RRRRR'), @(-1, 8, 'WWWWWWWW'), @(4, 8, 'WWWWWWWW'), @(5, 9, 'WWWWWW'), @(6, 10, 'WWWW'))
-    sack = @(@(0, 2, 'M'), @(1, 1, 'MMM'), @(2, 0, 'MMMMM'), @(3, 0, 'MMMMM'), @(4, 0, 'MMMMM'), @(5, 1, 'MMM'))
+    santa = @(@(-4, 15, 'W'), @(-3, 13, 'RR'), @(-2, 10, 'RRRRR'), @(-1, 8, 'WWWWWWWW'), @(3, 8, 'A'), @(3, 15, 'A'), @(3, 10, 'WWWW'),
+        @(4, 8, 'WWWWWWWW'), @(5, 8, 'WWWWWWWW'), @(6, 9, 'WWWWWW'), @(7, 10, 'WWWW'), @(8, 11, 'WW'))
+    sack = @(@(-1, 1, 'VQV'), @(0, 1, 'VQV'), @(1, 1, 'RRR'), @(2, 0, 'XXXXX'), @(3, 0, 'XXXXX'), @(4, 0, 'XXXXX'), @(5, 1, 'XXX'))
     cake = @(@(0, 20, 'Y.Y'), @(1, 20, 'W.W'), @(2, 19, 'HHHHH'), @(3, 19, 'WWWWW'), @(4, 19, 'HHHHH'), @(5, 19, 'WWWWW'))
     catA = @(@(3, 0, 'G.G'), @(4, 0, 'YGY.G'), @(5, 0, 'GGG.G'), @(6, 0, 'GGGGG'), @(7, 0, 'GGGG.'))
     catB = @(@(3, 0, 'G.G'), @(4, 0, 'KGK'), @(5, 0, 'GGG'), @(6, 0, 'GGGGG'), @(7, 0, 'GGGGG'), @(7, 5, 'G'))
@@ -1598,11 +1599,25 @@ function Hide-Sign {
     $uiSign.BeginAnimation([System.Windows.UIElement]::OpacityProperty, $fade)
 }
 
-function Get-Leaf([string]$Cwd) { if ($Cwd) { Split-Path -Path $Cwd -Leaf } else { '' } }
+$RepoRoots = @{}
+function Get-RepoRoot([string]$Cwd) {
+    if (-not $Cwd) { return '' }
+    if ($RepoRoots.ContainsKey($Cwd)) { return $RepoRoots[$Cwd] }
+    $root = $Cwd
+    $dir = $Cwd
+    while ($dir) {
+        if (Test-Path -LiteralPath (Join-Path $dir '.git')) { $root = $dir; break }
+        $dir = Split-Path -Path $dir -Parent
+    }
+    $RepoRoots[$Cwd] = $root
+    $root
+}
+
+function Get-Leaf([string]$Cwd) { if ($Cwd) { Split-Path -Path (Get-RepoRoot $Cwd) -Leaf } else { '' } }
 
 function Get-Branch([string]$Cwd) {
     try {
-        $head = Join-Path $Cwd '.git\HEAD'
+        $head = Join-Path (Get-RepoRoot $Cwd) '.git\HEAD'
         if ($Cwd -and (Test-Path -LiteralPath $head -PathType Leaf)) {
             $line = Get-Content -LiteralPath $head -TotalCount 1
             if ($line -match '^ref: refs/heads/(.+)$') { return $Matches[1] }
