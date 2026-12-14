@@ -5239,7 +5239,24 @@ function Step-Toys([double]$Dt) {
     }
 }
 
+function Show-ToyMenu($Target, [string]$Kind) {
+    $menu = New-Object System.Windows.Controls.ContextMenu
+    $item = New-MenuItem (Tr 'menu.tidyToy') {
+        if ($this.Tag -eq 'pile') { $PileWin.Hide(); $script:Pile = $null; $script:BackAt = $null }
+        elseif ($script:Toy -and $script:Toy.Kind -eq 'gift') { $ToyWin.Hide(); $script:Toy = $null }
+    }
+    $item.Tag = $Kind
+    [void]$menu.Items.Add($item)
+    $menu.PlacementTarget = $Target
+    Set-MenuLook $menu
+    $menu.IsOpen = $true
+    $script:OpenMenu = $menu
+    $script:MenuOpenedAt = $Clock.Elapsed.TotalSeconds
+}
+
 $PileWin.Content.Add_MouseLeftButtonDown({ Start-SnowGrab })
+$PileWin.Content.Add_MouseRightButtonUp({ param($sender, $e) $e.Handled = $true; Show-ToyMenu $sender 'pile' })
+$ToyWin.Content.Add_MouseRightButtonUp({ param($sender, $e) $e.Handled = $true; if ($script:Toy -and $script:Toy.Kind -eq 'gift') { Show-ToyMenu $sender 'gift' } })
 $ToyWin.Content.Add_MouseLeftButtonDown({ $t = $script:Toy; if ($t -and $t.Phase -ne 'splat') { $t.Phase = 'drag'; $t.LastM = $null; $t.Vx = 0.0; $t.Vy = 0.0 } })
 
 $UpdateCheckFile = Join-Path $Base 'update-check.ps1'
