@@ -470,6 +470,9 @@ $BoxLayers.snowFly1 = @(@(-2, 20, 'WW'), @(-1, 20, 'EE'))
 $BoxLayers.snowFly2 = @(@(-4, 22, 'WW'), @(-3, 22, 'EE'), @(-1, 20, 'E'))
 $BoxLayers.snowIn1 = @(@(1, 22, 'WW'), @(2, 22, 'EE'))
 $BoxLayers.snowIn2 = @(@(1, 19, 'WW'), @(2, 19, 'EE'), @(1, 22, 'E'))
+$BoxLayers.giftA = @(@(3, 19, 'CCYCC'), @(4, 19, 'RRYRR'), @(5, 19, 'YYYYY'), @(6, 19, 'RRYRR'), @(7, 19, 'RRYRR'))
+$BoxLayers.giftB = @(@(-1, 19, 'CCYCC'), @(1, 20, 'Y.Y'), @(2, 21, 'Y'), @(4, 19, 'RDDDR'), @(5, 19, 'YYYYY'), @(6, 19, 'RRYRR'), @(7, 19, 'RRYRR'))
+$BoxLayers.socks = @(@(-1, 19, 'WW'), @(0, 19, 'RR'), @(1, 19, 'WW'), @(2, 19, 'RRRR'), @(3, 19, 'RRRR'))
 $BoxLayers.splat = @(@(0, 13, 'E'), @(1, 12, 'EWE'), @(2, 11, 'EWWWE'), @(3, 12, 'EWE'), @(0, 16, 'E'), @(3, 10, 'E'))
 $BoxLayers.ginger0 = @(@(-1, 20, 'DDD'), @(0, 20, 'DDD'), @(1, 19, 'DDDDD'), @(2, 19, 'DDRDD'), @(3, 20, 'DDD'), @(4, 20, 'DRD'), @(5, 19, 'DD.DD'))
 $BoxLayers.ginger1 = @(@(1, 19, 'DD.DD'), @(2, 19, 'DDRDD'), @(3, 20, 'DDD'), @(4, 20, 'DRD'), @(5, 19, 'DD.DD'))
@@ -604,7 +607,8 @@ function Start-Activity {
                 'paint', 'party', 'exercise', 'dance', 'rain', 'pizza', 'magic', 'kite', 'think', 'gentleman', 'space', 'guitar', 'artist', 'science',
                 'fish', 'bubbles', 'icecream', 'drums', 'trumpet', 'juggle', 'camera', 'news', 'umbrella', 'cold', 'sunbathe', 'meditate',
                 'jumprope', 'balloon', 'tea', 'chess', 'gum'))
-            if ($now.Month -eq 12) { $pool.AddRange([string[]]@('xmastree', 'cocoa', 'present', 'snowball', 'gingerbread')) }
+            if ($now.Month -eq 12) { $pool.AddRange([string[]]@('xmastree', 'cocoa', 'present', 'snowball', 'gingerbread', 'xmastree', 'cocoa', 'present', 'snowball', 'gingerbread')) }
+            if ($now.Month -in 12, 1, 2) { $pool.AddRange([string[]]@('cocoa', 'snowball', 'cold')) }
             if ($h -ge 20 -or $h -lt 6) { $pool.AddRange([string[]]@('read', 'tea', 'music', 'meditate')) }
             if ($now.DayOfWeek -eq 'Friday' -and $h -ge 14) { $pool.AddRange([string[]]@('party', 'party', 'dance')) }
             switch (Get-HappyLevel) {
@@ -1028,6 +1032,10 @@ function Get-BoxLook([string]$Name) {
             'stretch' { $pose = 'happy'; $eyes = 'closed' }
             'lookup' { if ((Get-ReactT) -lt 1.5) { $eyes = 'wide' } else { $pose = 'happy'; $eyes = 'happy' } }
             'sigh' { $eyes = 'sad'; $layers.Add('sweat') }
+            'splat' { $eyes = if ($rt -lt 1.3) { 'closed' } else { 'squint' }; if ($rt -lt 1.9) { $layers.Add('splat') } }
+            'toss' { $pose = if ($rt -lt 0.35) { 'happy' } else { 'hold' }; $eyes = 'happy' }
+            'unwrap' { if ($rt -lt 0.9) { $eyes = 'wide'; $layers.Add('giftA') } else { $pose = 'happy'; $eyes = 'happy'; $layers.Add('giftB') } }
+            'socks' { $pose = 'hold'; $eyes = 'sad'; $layers.Add('socks'); $layers.Add('sweat') }
         }
         return @($pose, $eyes, ($layers -join ','))
     }
@@ -2526,6 +2534,7 @@ function Step-Wander([double]$Dt, $Wa) {
             Start-Arrive $x (Get-WorkArea $x ($Wa.Bottom - 50)).Bottom 'idle'
             return
         }
+        if ((Test-FetchGift)) { return }
         if ((Test-StartRandomRare)) { return }
         if ((Test-StartRest)) { return }
         if ((Test-StartPerch $Wa)) { return }
@@ -2574,6 +2583,7 @@ function Step-ActivityMotion($Wa) {
             'startle' { $Pet.Bob = [Math]::Max(0.0, [Math]::Sin([Math]::Min(1.0, $rt / 0.5) * [Math]::PI)) * 6 * $Scale }
             'sneeze' { if ($rt -gt 0.9 -and $rt -lt 1.1) { $Pet.Bob = 2.0 * $Scale } }
             'highfive' { $Pet.Bob = [Math]::Abs([Math]::Sin($rt * 8)) * 3 * $Scale }
+            'splat' { if ($rt -gt 1.3 -and $rt -lt 1.9) { Set-Facing $(if ([int]([Math]::Floor($rt / 0.08)) % 2) { 1 } else { -1 }) } }
         }
     }
 }
@@ -3860,6 +3870,7 @@ function Add-Burst([string]$Kind, [double]$X, [double]$Y) {
         'hearts' { for ($i = 0; $i -lt 3; $i++) { Add-Bit 'heart' ($X + (Get-Random -Minimum -24 -Maximum 24)) ($Y - (Get-Random -Maximum 10)) (Get-Random -Minimum -12 -Maximum 12) (-(35 + (Get-Random -Maximum 25))) -10 (0.9 + $i * 0.25) } }
         'stars' { for ($i = 0; $i -lt 6; $i++) { $a = $i * [Math]::PI / 3 + 0.3; Add-Bit 'star' $X $Y ([Math]::Cos($a) * 95) ([Math]::Sin($a) * 95 - 30) 170 0.6 } }
         'confetti' { for ($i = 0; $i -lt 18; $i++) { Add-Bit "c$(1 + $i % 5)" ($X + (Get-Random -Minimum -10 -Maximum 10)) $Y (Get-Random -Minimum -140 -Maximum 140) (-(130 + (Get-Random -Maximum 170))) 430 (1.0 + (Get-Random -Maximum 60) / 100) } }
+        'snow' { for ($i = 0; $i -lt 10; $i++) { $a = $i * [Math]::PI / 5 + 0.2; Add-Bit $(if ($i % 2) { 'pxE' } else { 'dust2' }) $X $Y ([Math]::Cos($a) * (60 + (Get-Random -Maximum 50))) ([Math]::Sin($a) * 70 - 60) 380 0.7 } }
         'sweat' { foreach ($s in -1, 1) { Add-Bit 'drop' ($X + $s * 6 * $Scale) $Y ($s * 55) -70 320 0.5 } }
     }
 }
@@ -4937,6 +4948,9 @@ function Invoke-PetCommand([string]$what) {
     }
     elseif ($what -eq 'groupdone') { Add-Burst 'confetti' $Pet.X ($Pet.Y - 9 * $Scale); Add-Burst 'confetti' ($Pet.X - 9 * $Scale) ($Pet.Y - 12 * $Scale); Add-Burst 'confetti' ($Pet.X + 9 * $Scale) ($Pet.Y - 12 * $Scale); Add-Burst 'stars' $Pet.X ($Pet.Y - 14 * $Scale); Start-Squash 0.22 0.3 }
     elseif ($what -eq 'scenedone') { if ($Pet.Scene -and $Pet.Scene.Act -eq 'laptop') { Set-SceneTail @('ok', 'close') @(2.4, 0.9) } }
+    elseif ($what -like 'toy:*') { New-Toy $what.Substring(4) }
+    elseif ($what -eq 'toyback') { Start-ThrowBack }
+    elseif ($what -eq 'toythrow') { Set-ToyLook $ToyWin 'ball'; $script:Toy = @{ Kind = 'ball'; X = $Pet.X - 320; Y = $Pet.Y - 160; Vx = 900.0; Vy = 50.0; Phase = 'fly'; T = 0.0; LastM = $null } }
     elseif ($what -like 'act:*') { $Pet.ForceActivity = $what.Substring(4); $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now }
     else { $Pet.Activity = ''; [void](Start-Rare $what) }
 }
@@ -4946,7 +4960,7 @@ $AnimCatalog = [ordered]@{
     react = @('react:sneeze', 'react:hiccup', 'react:yawn', 'react:startle', 'react:wave', 'react:highfive', 'react:stretch', 'react:sigh', 'react:lookup')
     work = @('act:laptop', 'act:hammer', 'act:spiral', 'act:energy', 'act:debug', 'act:chart', 'act:blocks', 'act:phone', 'act:notepad', 'act:rubik', 'act:papers', 'act:science', 'act:nervous', 'act:think', 'act:idea', 'act:music', 'act:coffee', 'act:pizza', 'act:magic', 'act:lunch', 'act:trophy', 'act:party')
     free = @('act:cook', 'act:read', 'act:news', 'act:detective', 'act:shades', 'act:hat', 'act:game', 'act:ball', 'act:plant', 'act:paint', 'act:artist', 'act:exercise', 'act:jumprope', 'act:dance', 'act:rain', 'act:kite', 'act:gentleman', 'act:space', 'act:guitar', 'act:drums', 'act:trumpet', 'act:fish', 'act:bubbles', 'act:icecream', 'act:juggle', 'act:camera', 'act:umbrella', 'act:cold', 'act:sunbathe', 'act:meditate', 'act:balloon', 'act:tea', 'act:chess', 'act:gum')
-    xmas = @('act:xmastree', 'act:cocoa', 'act:present', 'act:snowball', 'act:gingerbread')
+    xmas = @('act:xmastree', 'act:cocoa', 'act:present', 'act:snowball', 'act:gingerbread', 'toy:snow', 'toy:gift')
     scene = @('scene:idea', 'scene:error', 'scene:stretch', 'scene:dual', 'scene:wok', 'scene:pancake', 'scene:soup', 'scene:pancake-bad', 'scene:relax', 'scene:buzz', 'scene:hot', 'scene:ballad', 'scene:rock', 'scene:snap', 'scene:eureka', 'scene:boom')
     window = @('perch:perch', 'perch:climb', 'spotcorner', 'perch:hang', 'peek')
     rest = @('rest:hammock', 'rest:swing', 'rest:net', 'rest:shelf')
@@ -4973,6 +4987,260 @@ function New-AnimMenu($Extra) {
     }
     New-SubMenu (Tr 'menu.animations') @(@($sections) + @(New-MenuSeparator) + @($Extra))
 }
+
+$ToySprites = @{
+    ball = New-Sprite @('.EEE.', 'EWWWE', 'EWWWE', 'EWWEE', '.EEE.')
+    gift = New-Sprite @('..YY.YY..', '...YYY...', 'CCCCYCCCC', 'RRRRYRRRR', 'RRRRYRRRR', 'YYYYYYYYY', 'RRRRYRRRR', 'RRRRYRRRR', 'CCCCYCCCC')
+    pile = New-Sprite @('....EEEE....', '..EEWWWWEE..', '.EWWWWWWWWE.', 'EWWWWWWWWWWE', 'EEEEEEEEEEEE')
+    splat = New-Sprite @('E.W.E', '.WWW.', 'WWWWW', '.WWW.', 'E.W.E')
+    flat = New-Sprite @('..E.W.E..', '.EWWWWWE.', 'EEWWWWWEE')
+}
+
+function New-ToyWindow([bool]$Hit) {
+    $w = [Windows.Markup.XamlReader]::Parse(@"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" SizeToContent="WidthAndHeight" Left="-3000" Top="-3000">
+  <Image Stretch="Fill" RenderOptions.BitmapScalingMode="NearestNeighbor" Cursor="Hand" IsHitTestVisible="$Hit"/>
+</Window>
+"@)
+    $w.Add_SourceInitialized({
+        param($sender)
+        $h = (New-Object System.Windows.Interop.WindowInteropHelper($sender)).Handle
+        $ex = 0x08000000 -bor 0x00000080
+        if (-not $sender.Content.IsHitTestVisible) { $ex = $ex -bor 0x00000020 }
+        [void][ClaudePet.Native]::SetWindowLong($h, -20, ([ClaudePet.Native]::GetWindowLong($h, -20) -bor $ex))
+    })
+    $w
+}
+
+$PileWin = New-ToyWindow $true
+$ToyWin = New-ToyWindow $true
+$BackWin = New-ToyWindow $false
+$script:Toy = $null
+$script:Pile = $null
+$script:Back = $null
+$script:BackAt = $null
+$script:GiftNext = $null
+$script:NextToy = [DateTime]::Now.AddMinutes((Get-Random -Minimum 15 -Maximum 45))
+$script:NextGiftOk = [DateTime]::MinValue
+
+function Set-ToyLook($W, [string]$Sprite) {
+    $src = $ToySprites[$Sprite]
+    $W.Content.Source = $src
+    $W.Content.Width = $src.PixelWidth * $Scale
+    $W.Content.Height = $src.PixelHeight * $Scale
+    $W.Content.Opacity = 1.0
+}
+
+function Move-ToyWindow($W, [double]$X, [double]$Y) {
+    $W.Left = [Math]::Round($X - $W.Content.Width / 2)
+    $W.Top = [Math]::Round($Y - $W.Content.Height / 2)
+    if (-not $W.IsVisible) { $W.Show() }
+}
+
+function New-Toy([string]$Kind) {
+    $wa = Get-WorkArea $Pet.X ($Pet.Y - 10)
+    $side = if ($Pet.X - $wa.Left -gt $wa.Right - $Pet.X) { -1 } else { 1 }
+    $x = [Math]::Min($wa.Right - 60, [Math]::Max($wa.Left + 60, $Pet.X + $side * (Get-Random -Minimum 180 -Maximum 380)))
+    if ($Kind -eq 'gift') {
+        if ($script:Toy) { return }
+        $script:NextGiftOk = [DateTime]::Now.AddHours(4)
+        Set-ToyLook $ToyWin 'gift'
+        $script:Toy = @{ Kind = 'gift'; X = $x; Y = $wa.Top + 30; Vx = 0.0; Vy = 0.0; Phase = 'fly'; T = 0.0; LastM = $null; RestSince = [DateTime]::Now }
+        Move-ToyWindow $ToyWin $x ($wa.Top + 30)
+    } else {
+        Set-ToyLook $PileWin 'pile'
+        $script:Pile = @{ Until = [DateTime]::Now.AddMinutes(5); Engaged = $false; NextThrow = [DateTime]::MaxValue }
+        $script:BackAt = [DateTime]::Now.AddSeconds(1.5)
+        $PileWin.Left = [Math]::Round($x - $PileWin.Content.Width / 2)
+        $PileWin.Top = [Math]::Round($wa.Bottom - $PileWin.Content.Height)
+        $PileWin.Show()
+    }
+}
+
+function Test-SpawnToy {
+    $now = [DateTime]::Now
+    if ($now -lt $script:NextToy -or $now.Month -ne 12) { return }
+    if ($script:Toy -or $script:Pile -or $Pet.Mode -ne 'idle' -or (Test-Dnd) -or -not (Test-OnFloor)) { return }
+    $script:NextToy = $now.AddMinutes((Get-Random -Minimum 25 -Maximum 60))
+    New-Toy $(if ($now -ge $script:NextGiftOk -and (Get-Random -Maximum 100) -lt 40) { 'gift' } else { 'snow' })
+}
+
+function Start-SnowGrab {
+    if (-not $script:Pile -or ($script:Toy -and $script:Toy.Kind -eq 'gift')) { return }
+    $script:Pile.Until = [DateTime]::Now.AddMinutes(5)
+    if (-not $script:Pile.Engaged) { $script:Pile.Engaged = $true; $script:Pile.NextThrow = [DateTime]::Now.AddSeconds((Get-Random -Minimum 8 -Maximum 15)) }
+    $m = Get-MousePosition
+    Set-ToyLook $ToyWin 'ball'
+    $script:Toy = @{ Kind = 'ball'; X = $m.X; Y = $m.Y; Vx = 0.0; Vy = 0.0; Phase = 'drag'; T = 0.0; LastM = $null }
+    Move-ToyWindow $ToyWin $m.X $m.Y
+}
+
+function Test-ToyHitsPet([double]$X, [double]$Y, [double]$R) {
+    if ($Pet.Mode -in 'drag', 'ufo' -or $uiPet.Opacity -lt 0.5) { return $false }
+    $cy = $Pet.Y - $Pet.Offset - 6 * $Scale
+    [Math]::Abs($X - $Pet.X) -lt 7 * $Scale + $R -and [Math]::Abs($Y - $cy) -lt 5 * $Scale + $R
+}
+
+function Set-ToySplat([string]$Sprite, [double]$Y) {
+    $t = $script:Toy
+    Set-ToyLook $ToyWin $Sprite
+    $t.Phase = 'splat'
+    $t.T = 0.0
+    $t.Y = $Y
+    Move-ToyWindow $ToyWin $t.X $Y
+}
+
+function Invoke-SnowHit {
+    $t = $script:Toy
+    Set-ToySplat 'splat' $t.Y
+    Add-Burst 'snow' $t.X $t.Y
+    Start-Squash 0.2 0.2
+    if ($Pet.Mode -eq 'walk') { $Pet.Mode = 'idle'; $Pet.Move = '' }
+    if ($Pet.Mode -notin 'idle', 'hold', 'dock') { return }
+    Set-Facing (-$t.Vx)
+    Start-React 'splat' 2.4
+    $Pet.Timer = [Math]::Max($Pet.Timer, 3.0)
+    if (-not $script:Back -and (Get-Random -Maximum 100) -lt 45) { $script:BackAt = [DateTime]::Now.AddSeconds(2.2) }
+}
+
+function Start-ThrowBack {
+    if ($script:Back -or $Pet.Mode -notin 'idle', 'dock' -or $Pet.Hop) { return }
+    $m = Get-MousePosition
+    if ([Math]::Abs($m.X - $Pet.X) -gt 1500) { return }
+    Set-Facing ($m.X - $Pet.X)
+    Start-React 'toss' 0.8
+    $x = $Pet.X + $Pet.Dir * 9 * $Scale
+    $y = $Pet.Y - $Pet.Offset - 12 * $Scale
+    $dur = [Math]::Min(1.1, [Math]::Max(0.45, [Math]::Sqrt(($m.X - $x) * ($m.X - $x) + ($m.Y - $y) * ($m.Y - $y)) / 900))
+    $script:Back = @{ X = $x; Y = $y; Vx = ($m.X - $x) / $dur; Vy = ($m.Y - $y) / $dur - 900 * $dur; T = 0.0; Dur = $dur; Done = $false }
+    Set-ToyLook $BackWin 'ball'
+    Move-ToyWindow $BackWin $x $y
+}
+
+function Step-Back([double]$Dt) {
+    $b = $script:Back
+    $b.T += $Dt
+    if ($b.Done) {
+        $BackWin.Content.Opacity = [Math]::Max(0.0, 1 - ($b.T - $b.Dur) / 0.6)
+        if ($b.T -gt $b.Dur + 0.6) { $BackWin.Hide(); $script:Back = $null }
+        return
+    }
+    $b.Vy += 1800 * $Dt
+    $b.X += $b.Vx * $Dt
+    $b.Y += $b.Vy * $Dt
+    if ($b.T -ge $b.Dur) { $b.Done = $true; Set-ToyLook $BackWin 'splat' }
+    Move-ToyWindow $BackWin $b.X $b.Y
+}
+
+function Invoke-Gift {
+    $ToyWin.Hide()
+    $script:Toy.Phase = 'gone'
+    $script:Toy = $null
+    Add-Burst 'confetti' $Pet.X ($Pet.Y - 9 * $Scale)
+    Add-Burst 'hearts' $Pet.X ($Pet.Y - 12 * $Scale)
+    Add-Happy 8
+    if ($Pet.Mode -eq 'walk') { $Pet.Mode = 'idle'; $Pet.Move = '' }
+    if ($Pet.Mode -notin 'idle', 'hold', 'dock') { return }
+    $Pet.Activity = ''
+    Set-Facing 1
+    Start-React 'unwrap' 1.8
+    $Pet.Timer = [Math]::Max($Pet.Timer, 2.5)
+    $r = Get-Random -Maximum 100
+    $item = if ($r -lt 30) { 'gingerbread' } elseif ($r -lt 50) { 'ball' } elseif ($r -lt 65) { 'hat' } elseif ($r -lt 90) { 'socks' } else { 'medal' }
+    $script:GiftNext = @{ At = [DateTime]::Now.AddSeconds(1.8); Item = $item }
+}
+
+function Open-GiftItem {
+    $item = $script:GiftNext.Item
+    $script:GiftNext = $null
+    if ($Pet.Mode -notin 'idle', 'dock') { return }
+    switch ($item) {
+        'socks' { Start-React 'socks' 3.5; $Pet.Timer = [Math]::Max($Pet.Timer, 4.0) }
+        'medal' { Start-React 'proud' 4; $Pet.Timer = [Math]::Max($Pet.Timer, 4.5); Add-Burst 'stars' $Pet.X ($Pet.Y - 14 * $Scale) }
+        default { $Pet.ForceActivity = $item; $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now }
+    }
+}
+
+function Test-FetchGift {
+    $t = $script:Toy
+    if (-not $t -or $t.Phase -ne 'rest' -or ([DateTime]::Now - $t.RestSince).TotalSeconds -lt 15) { return $false }
+    if ([Math]::Abs($Pet.Y - ($t.Y + $ToyWin.Content.Height / 2)) -gt 6) { return $false }
+    $Pet.Move = ''
+    $Pet.MoveStartX = $Pet.X
+    $Pet.TargetX = $t.X
+    $Pet.Mode = 'walk'
+    $true
+}
+
+function Step-ToyFly($t, [double]$Dt, [double]$R) {
+    $t.Vy += 1800 * $Dt
+    $t.Vx *= [Math]::Max(0.0, 1 - 0.3 * $Dt)
+    $t.X += $t.Vx * $Dt
+    $t.Y += $t.Vy * $Dt
+    if (Test-ToyHitsPet $t.X $t.Y $R) { if ($t.Kind -eq 'ball') { Invoke-SnowHit } else { Invoke-Gift }; return }
+    $wa = Get-WorkArea $t.X $t.Y
+    if ($t.X -lt $wa.Left + $R -or $t.X -gt $wa.Right - $R) {
+        if ($t.Kind -eq 'ball') { Set-ToySplat 'splat' $t.Y; return }
+        $t.X = [Math]::Min($wa.Right - $R, [Math]::Max($wa.Left + $R, $t.X))
+        $t.Vx = -$t.Vx * 0.5
+    }
+    if ($t.Y + $R -ge $wa.Bottom) {
+        if ($t.Kind -eq 'ball') { Set-ToySplat 'flat' ($wa.Bottom - 1.5 * $Scale); return }
+        $t.Y = $wa.Bottom - $R
+        if ($t.Vy -gt 300) { $t.Vy = -$t.Vy * 0.35; $t.Vx *= 0.6 }
+        else { $t.Phase = 'rest'; $t.Vx = 0.0; $t.Vy = 0.0; $t.RestSince = [DateTime]::Now }
+    }
+}
+
+function Step-Toys([double]$Dt) {
+    $now = [DateTime]::Now
+    if ($script:Pile -and $now -gt $script:Pile.Until -and -not $script:Toy) { $PileWin.Hide(); $script:Pile = $null }
+    if ($script:GiftNext -and $now -ge $script:GiftNext.At) { Open-GiftItem }
+    if ($script:Pile -and $now -ge $script:Pile.NextThrow -and -not $script:BackAt) { $script:Pile.NextThrow = $now.AddSeconds((Get-Random -Minimum 10 -Maximum 20)); $script:BackAt = $now }
+    if ($script:BackAt -and $now -ge $script:BackAt) { $script:BackAt = $null; Start-ThrowBack }
+    if ($script:Back) { Step-Back $Dt }
+    $t = $script:Toy
+    if (($t -and $t.Phase -ne 'rest') -or $script:Back) { $script:FastUntil = $Clock.Elapsed.TotalSeconds + 0.3 }
+    if (-not $t) { return }
+    $t.T += $Dt
+    $r = $ToyWin.Content.Height / 2
+    switch ($t.Phase) {
+        'drag' {
+            $m = Get-MousePosition
+            if ($Dt -gt 0 -and $t.LastM) {
+                $t.Vx = $t.Vx * 0.4 + 0.6 * ($m.X - $t.LastM.X) / $Dt
+                $t.Vy = $t.Vy * 0.4 + 0.6 * ($m.Y - $t.LastM.Y) / $Dt
+            }
+            $t.LastM = $m
+            $t.X = $m.X
+            $t.Y = $m.Y
+            if (([System.Windows.Forms.Control]::MouseButtons -band [System.Windows.Forms.MouseButtons]::Left) -eq 0) {
+                $sp = [Math]::Sqrt($t.Vx * $t.Vx + $t.Vy * $t.Vy)
+                if ($sp -gt 2600) { $t.Vx *= 2600 / $sp; $t.Vy *= 2600 / $sp }
+                $t.Phase = 'fly'
+                $t.T = 0.0
+            }
+            Move-ToyWindow $ToyWin $t.X $t.Y
+        }
+        'fly' {
+            $n = [Math]::Max(1, [Math]::Ceiling($Dt / 0.012))
+            for ($i = 0; $i -lt $n -and $t.Phase -eq 'fly'; $i++) { Step-ToyFly $t ($Dt / $n) $r }
+            if ($script:Toy -eq $t -and $t.Phase -in 'fly', 'rest') { Move-ToyWindow $ToyWin $t.X $t.Y }
+        }
+        'rest' {
+            $floor = $t.Y + $r
+            if ($Pet.Mode -in 'idle', 'walk' -and [Math]::Abs($Pet.Y - $floor) -lt 6 -and [Math]::Abs($Pet.X - $t.X) -lt 8 * $Scale) { Invoke-Gift; return }
+        }
+        'splat' {
+            $ToyWin.Content.Opacity = [Math]::Max(0.0, 1 - $t.T / 0.7)
+            if ($t.T -gt 0.7) { $ToyWin.Hide(); $script:Toy = $null }
+        }
+    }
+}
+
+$PileWin.Content.Add_MouseLeftButtonDown({ Start-SnowGrab })
+$ToyWin.Content.Add_MouseLeftButtonDown({ $t = $script:Toy; if ($t -and $t.Phase -ne 'splat') { $t.Phase = 'drag'; $t.LastM = $null; $t.Vx = 0.0; $t.Vy = 0.0 } })
 
 $UpdateCheckFile = Join-Path $Base 'update-check.ps1'
 if (Test-Path -LiteralPath $UpdateCheckFile) { . $UpdateCheckFile }
@@ -5137,6 +5405,7 @@ $Timer.Add_Tick({
         if ($now -ge $script:NextSecond) {
             $script:NextSecond = $now + 1
             if ($Config.checkUpdates -and $script:Upd) { Test-NewVersion }
+            Test-SpawnToy
             $heat = 0.0
             foreach ($ses in $Sessions.Values) { if ($ses.State -eq 'working' -and $ses.TurnStart) { $heat = [Math]::Max($heat, ([DateTime]::Now - $ses.TurnStart).TotalMinutes) } }
             $script:HeatMin = $heat
@@ -5160,6 +5429,7 @@ $Timer.Add_Tick({
         if ($Pet.Scene) { Step-Scene }
         elseif ($Pet.Activity -and $Config.effects -and $Pet.Mode -in 'idle', 'dock', 'perch', 'seat', 'ledge') { Step-ActivityBits }
         Step-Pet $dt
+        Step-Toys $dt
         Step-Sky $dt
         if ($script:Fx.Count) { Step-Fx $dt }
         $angle = 0.0
