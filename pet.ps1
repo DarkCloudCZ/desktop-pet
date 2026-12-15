@@ -4950,7 +4950,7 @@ function Invoke-PetCommand([string]$what) {
     elseif ($what -eq 'scenedone') { if ($Pet.Scene -and $Pet.Scene.Act -eq 'laptop') { Set-SceneTail @('ok', 'close') @(2.4, 0.9) } }
     elseif ($what -like 'toy:*') { New-Toy $what.Substring(4) }
     elseif ($what -eq 'toyback') { Start-ThrowBack }
-    elseif ($what -eq 'toythrow') { Set-ToyLook $ToyWin 'ball'; $script:Toy = @{ Kind = 'ball'; X = $Pet.X - 320; Y = $Pet.Y - 160; Vx = 900.0; Vy = 50.0; Phase = 'fly'; T = 0.0; LastM = $null } }
+    elseif ($what -like 'toythrow*') { $k = if ($what -eq 'toythrow:gift') { 'gift' } else { 'ball' }; Set-ToyLook $ToyWin $k; $script:Toy = @{ Kind = $k; X = $Pet.X - 320; Y = $Pet.Y - 160; Vx = 900.0; Vy = 50.0; Phase = 'fly'; T = 0.0; LastM = $null; RestSince = [DateTime]::Now } }
     elseif ($what -like 'act:*') { $Pet.ForceActivity = $what.Substring(4); $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now }
     else { $Pet.Activity = ''; [void](Start-Rare $what) }
 }
@@ -5021,6 +5021,7 @@ $script:Pile = $null
 $script:Back = $null
 $script:BackAt = $null
 $script:GiftNext = $null
+$script:GiftPending = $false
 $script:NextToy = [DateTime]::Now.AddMinutes((Get-Random -Minimum 15 -Maximum 45))
 $script:NextGiftOk = [DateTime]::MinValue
 
@@ -5077,7 +5078,7 @@ function Start-SnowGrab {
 }
 
 function Test-ToyHitsPet([double]$X, [double]$Y, [double]$R) {
-    if ($Pet.Mode -in 'drag', 'ufo' -or $uiPet.Opacity -lt 0.5) { return $false }
+    if ($Pet.Mode -in 'drag', 'ufo', 'throw', 'chute', 'tramp', 'travel', 'return', 'alert' -or $uiPet.Opacity -lt 0.5) { return $false }
     $cy = $Pet.Y - $Pet.Offset - 6 * $Scale
     [Math]::Abs($X - $Pet.X) -lt 7 * $Scale + $R -and [Math]::Abs($Y - $cy) -lt 5 * $Scale + $R
 }
@@ -5097,7 +5098,7 @@ function Invoke-SnowHit {
     Add-Burst 'snow' $t.X $t.Y
     Start-Squash 0.2 0.2
     if ($Pet.Mode -eq 'walk') { $Pet.Mode = 'idle'; $Pet.Move = '' }
-    if ($Pet.Mode -notin 'idle', 'hold', 'dock') { return }
+    if ($Pet.Mode -notin 'idle', 'hold', 'dock') { Clear-Climb; $Pet.Hop = $null; Start-Throw ($t.Vx * 0.3) -260; return }
     Set-Facing (-$t.Vx)
     Start-React 'splat' 2.4
     $Pet.Timer = [Math]::Max($Pet.Timer, 3.0)
@@ -5137,11 +5138,18 @@ function Invoke-Gift {
     $ToyWin.Hide()
     $script:Toy.Phase = 'gone'
     $script:Toy = $null
-    Add-Burst 'confetti' $Pet.X ($Pet.Y - 9 * $Scale)
     Add-Burst 'hearts' $Pet.X ($Pet.Y - 12 * $Scale)
-    Add-Happy 8
     if ($Pet.Mode -eq 'walk') { $Pet.Mode = 'idle'; $Pet.Move = '' }
-    if ($Pet.Mode -notin 'idle', 'hold', 'dock') { return }
+    if ($Pet.Mode -in 'idle', 'hold', 'dock') { Open-Gift; return }
+    Clear-Climb
+    $Pet.Hop = $null
+    $Pet.Mode = 'return'
+    $script:GiftPending = $true
+}
+
+function Open-Gift {
+    Add-Burst 'confetti' $Pet.X ($Pet.Y - 9 * $Scale)
+    Add-Happy 8
     $Pet.Activity = ''
     Set-Facing 1
     Start-React 'unwrap' 1.8
@@ -5196,6 +5204,7 @@ function Step-ToyFly($t, [double]$Dt, [double]$R) {
 function Step-Toys([double]$Dt) {
     $now = [DateTime]::Now
     if ($script:Pile -and $now -gt $script:Pile.Until -and -not $script:Toy) { $PileWin.Hide(); $script:Pile = $null }
+    if ($script:GiftPending -and $Pet.Mode -in 'idle', 'dock' -and -not $Pet.Hop) { $script:GiftPending = $false; Open-Gift }
     if ($script:GiftNext -and $now -ge $script:GiftNext.At) { Open-GiftItem }
     if ($script:Pile -and $now -ge $script:Pile.NextThrow -and -not $script:BackAt) { $script:Pile.NextThrow = $now.AddSeconds((Get-Random -Minimum 10 -Maximum 20)); $script:BackAt = $now }
     if ($script:BackAt -and $now -ge $script:BackAt) { $script:BackAt = $null; Start-ThrowBack }
