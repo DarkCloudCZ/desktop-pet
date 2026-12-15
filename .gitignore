@@ -7,6 +7,7 @@ snapshot-*.png
 *.request
 config.json
 rarities.json
+gifts.json
 pet-state.json
 update-seen.json
 devstats/

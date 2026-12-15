@@ -569,6 +569,13 @@ $script:RareSeen = @{}
 if (Test-Path -LiteralPath $RareFile) {
     try { (Get-Content -LiteralPath $RareFile -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $script:RareSeen[$_.Name] = [int]$_.Value } } catch { }
 } else { $script:RareSeen['spiderman'] = 1 }
+$GiftInfo = [ordered]@{}
+foreach ($k in 'gingerbread', 'ball', 'hat', 'socks', 'medal', 'wand', 'crown') { $GiftInfo[$k] = "gift.$k" }
+$GiftFile = Join-Path $Base 'gifts.json'
+$script:GiftSeen = @{}
+if (Test-Path -LiteralPath $GiftFile) {
+    try { (Get-Content -LiteralPath $GiftFile -Raw -Encoding UTF8 | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $script:GiftSeen[$_.Name] = [int]$_.Value } } catch { }
+}
 
 function Test-RareAvailable([string]$Name) {
     $d = [DateTime]::Now
@@ -856,6 +863,12 @@ function Save-RareSeen([string]$Name) {
     if ($script:Demo) { return }
     $script:RareSeen[$Name] = 1 + [int]$script:RareSeen[$Name]
     try { $script:RareSeen | ConvertTo-Json | Set-Content -LiteralPath $RareFile -Encoding UTF8 } catch { Write-Log "rare save: $_" }
+}
+
+function Save-GiftSeen([string]$Name) {
+    if ($script:Demo) { return }
+    $script:GiftSeen[$Name] = 1 + [int]$script:GiftSeen[$Name]
+    try { $script:GiftSeen | ConvertTo-Json | Set-Content -LiteralPath $GiftFile -Encoding UTF8 } catch { Write-Log "gift save: $_" }
 }
 
 function Start-Rare([string]$Name) {
@@ -4728,7 +4741,18 @@ function Show-PetMenu {
         }
         $item
     }
-    [void]$menu.Items.Add((New-AnimMenu (New-SubMenu (Tr 'menu.rarities' $found $RareInfo.Count) @($rares))))
+    $giftFound = @($GiftInfo.Keys | Where-Object { $script:GiftSeen[$_] }).Count
+    $gifts = foreach ($key in $GiftInfo.Keys) {
+        if ($script:GiftSeen[$key]) {
+            $item = New-MenuItem "$(Tr $GiftInfo[$key]) ($($script:GiftSeen[$key])×)" { Request-Animation "gift:$($this.Tag)" }
+            $item.Tag = $key
+        } else {
+            $item = New-MenuItem '???' { }
+            $item.IsEnabled = $false
+        }
+        $item
+    }
+    [void]$menu.Items.Add((New-AnimMenu @((New-SubMenu (Tr 'menu.rarities' $found $RareInfo.Count) @($rares)), (New-SubMenu (Tr 'menu.gifts' $giftFound $GiftInfo.Count) @($gifts)))))
     [void]$menu.Items.Add((New-SubMenu (Tr 'menu.alerts') @(
         (New-MenuItem (Tr 'menu.runAttention') { $Config.runTo = 'attention'; Save-Config } ($Config.runTo -eq 'attention')),
         (New-MenuItem (Tr 'menu.runAll') { $Config.runTo = 'all'; Save-Config } ($Config.runTo -eq 'all')),
@@ -5039,6 +5063,7 @@ function Invoke-PetCommand([string]$what) {
     elseif ($what -like 'toy:*') { New-Toy $what.Substring(4) }
     elseif ($what -eq 'toyback') { Start-ThrowBack }
     elseif ($what -like 'tidy:*') { Remove-Toy $what.Substring(5) }
+    elseif ($what -like 'gift:*') { Invoke-GiftItem $what.Substring(5) }
     elseif ($what -like 'fetchthrow*') {
         if (-not $script:Fetch) { New-FetchBall }
         $f = $script:Fetch
@@ -5258,18 +5283,26 @@ function Open-Gift {
     Start-React 'unwrap' 1.8
     $Pet.Timer = [Math]::Max($Pet.Timer, 2.5)
     $r = Get-Random -Maximum 100
-    $item = if ($r -lt 30) { 'gingerbread' } elseif ($r -lt 50) { 'ball' } elseif ($r -lt 65) { 'hat' } elseif ($r -lt 90) { 'socks' } else { 'medal' }
+    $item = if ($r -lt 28) { 'gingerbread' } elseif ($r -lt 46) { 'ball' } elseif ($r -lt 60) { 'hat' } elseif ($r -lt 83) { 'socks' } elseif ($r -lt 93) { 'medal' } elseif ($r -lt 97) { 'wand' } else { 'crown' }
+    Save-GiftSeen $item
     $script:GiftNext = @{ At = [DateTime]::Now.AddSeconds(1.8); Item = $item }
 }
 
 function Open-GiftItem {
     $item = $script:GiftNext.Item
     $script:GiftNext = $null
+    Invoke-GiftItem $item
+}
+
+function Invoke-GiftItem([string]$Item) {
+    if ($Pet.Mode -eq 'walk') { $Pet.Mode = 'idle'; $Pet.Move = '' }
     if ($Pet.Mode -notin 'idle', 'dock') { return }
-    switch ($item) {
+    switch ($Item) {
         'socks' { Start-React 'socks' 3.5; $Pet.Timer = [Math]::Max($Pet.Timer, 4.0) }
         'medal' { Start-React 'proud' 4; $Pet.Timer = [Math]::Max($Pet.Timer, 4.5); Add-Burst 'stars' $Pet.X ($Pet.Y - 14 * $Scale) }
-        default { $Pet.ForceActivity = $item; $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now }
+        'wand' { $Pet.ForceActivity = 'magic'; $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now }
+        'crown' { $Pet.ForceActivity = 'king'; $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now; Add-Burst 'stars' $Pet.X ($Pet.Y - 14 * $Scale) }
+        default { $Pet.ForceActivity = $Item; $Pet.Activity = ''; $Pet.NextActivity = [DateTime]::Now }
     }
 }
 
