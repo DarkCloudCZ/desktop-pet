@@ -892,7 +892,7 @@ function Start-Rare([string]$Name) {
             'peekbush' { $script:PeekBush = $true; [void](Start-Peek) }
             'zipline' { if (-not (Start-Zip)) { return $false } }
             'bungee' { if (-not (Start-Bungee)) { return $false } }
-            { $_ -in 'cat', 'dog' } { $Pet.Companion = $Name; $Pet.CompanionUntil = [DateTime]::Now.AddSeconds($(if ($Name -eq 'dog') { 120 } else { 70 })) }
+            { $_ -in 'cat', 'dog' } { Start-Buddy $Name }
             default {
                 $Pet.Activity = $Name
                 $Pet.ActivityStart = [DateTime]::Now
@@ -1012,11 +1012,6 @@ function Get-BoxLook([string]$Name) {
         $layers.Add('fball')
         if ($eyes -eq 'open') { $eyes = 'happy' }
     }
-    if ($Pet.Companion -and [DateTime]::Now -lt $Pet.CompanionUntil) {
-        $moving = $Pet.Mode -eq 'walk' -and -not (Test-Hover)
-        $layers.Add($(if ($Pet.Companion -eq 'dog') { if ($moving -and $alt) { 'dogB' } else { 'dogA' } } else { if ($alt) { 'catA' } else { 'catB' } }))
-        if (-not $moving -and $Pet.Mode -eq 'idle' -and -not $Pet.Activity -and [int]([Math]::Floor($Pet.AnimT / 3)) % 3 -eq 0) { $layers.Add('heart') }
-    }
     if ($Pet.Mode -eq 'ufo' -and $Pet.Ufo) {
         $p = if ($Pet.Ufo.T -gt 2.0 -and $Pet.Ufo.T -lt 5.6) { 'dangle' } else { $pose }
         return @($p, $(if ($Pet.Ufo.T -gt 5.6) { 'dizzy' } else { 'wide' }), ($layers -join ','))
@@ -1058,6 +1053,7 @@ function Get-BoxLook([string]$Name) {
             'unwrap' { if ($rt -lt 0.9) { $eyes = 'wide'; $layers.Add('giftA') } else { $pose = 'happy'; $eyes = 'happy'; $layers.Add('giftB') } }
             'socks' { $pose = 'hold'; $eyes = 'sad'; $layers.Add('socks'); $layers.Add('sweat') }
             'fetchjoy' { $pose = if ($alt) { 'happy' } else { 'stand' }; $eyes = 'happy'; $layers.Add('blush') }
+            'pat' { $pose = if ([int]([Math]::Floor($rt / 0.3)) % 2) { 'hold' } else { 'stand' }; $eyes = 'happy'; $layers.Add('heart'); $layers.Add('blush') }
         }
         return @($pose, $eyes, ($layers -join ','))
     }
@@ -1584,7 +1580,7 @@ $Pet = @{
     Bob = 0.0; PendingClick = -1.0; SuppressUp = $false; HoverGrace = [DateTime]::MinValue; DragStart = $null; DragOrigin = $null; Dragging = $false
     LastActivity = [DateTime]::Now; NoSessionsSince = [DateTime]::Now; Dpi = 1.0
     React = ''; ReactStart = [DateTime]::MinValue; ReactUntil = [DateTime]::MinValue; Asleep = $false; MoodStart = [DateTime]::MinValue
-    Companion = ''; CompanionUntil = [DateTime]::MinValue; PuffUntil = [DateTime]::MinValue; NextNinja = [DateTime]::MinValue; Teleported = $false
+    PuffUntil = [DateTime]::MinValue; NextNinja = [DateTime]::MinValue; Teleported = $false
     ActivityStart = [DateTime]::Now; ForceActivity = ''; NextRare = $null; Ufo = $null; NextStartle = [DateTime]::MinValue
     MouseLast = $null; MouseMoved = [DateTime]::Now; DoneDay = [DateTime]::MinValue; DoneCount = 0; DoneTimes = @()
     DndUntil = [DateTime]::MinValue; FullScreen = $false; KeyTimes = New-Object 'System.Collections.Generic.Queue[double]'; Typing = $false; TypingSince = 0.0
@@ -5083,7 +5079,7 @@ $AnimCatalog = [ordered]@{
     work = @('act:laptop', 'act:hammer', 'act:spiral', 'act:energy', 'act:debug', 'act:chart', 'act:blocks', 'act:phone', 'act:notepad', 'act:rubik', 'act:papers', 'act:science', 'act:nervous', 'act:think', 'act:idea', 'act:music', 'act:coffee', 'act:pizza', 'act:magic', 'act:lunch', 'act:trophy', 'act:party')
     free = @('act:cook', 'act:read', 'act:news', 'act:detective', 'act:shades', 'act:hat', 'act:game', 'act:ball', 'act:plant', 'act:paint', 'act:artist', 'act:exercise', 'act:jumprope', 'act:dance', 'act:rain', 'act:kite', 'act:gentleman', 'act:space', 'act:guitar', 'act:drums', 'act:trumpet', 'act:fish', 'act:bubbles', 'act:icecream', 'act:juggle', 'act:camera', 'act:umbrella', 'act:cold', 'act:sunbathe', 'act:meditate', 'act:balloon', 'act:tea', 'act:chess', 'act:gum')
     xmas = @('act:xmastree', 'act:cocoa', 'act:present', 'act:snowball', 'act:gingerbread', 'toy:snow', 'toy:gift')
-    toys = @('toy:ball')
+    toys = @('toy:ball', 'toy:cat', 'toy:dog')
     scene = @('scene:idea', 'scene:error', 'scene:stretch', 'scene:dual', 'scene:wok', 'scene:pancake', 'scene:soup', 'scene:pancake-bad', 'scene:relax', 'scene:buzz', 'scene:hot', 'scene:ballad', 'scene:rock', 'scene:snap', 'scene:eureka', 'scene:boom')
     window = @('perch:perch', 'perch:climb', 'spotcorner', 'perch:hang', 'peek')
     rest = @('rest:hammock', 'rest:swing', 'rest:net', 'rest:shelf')
@@ -5143,6 +5139,23 @@ $ToyWin = New-ToyWindow $true
 $BackWin = New-ToyWindow $false
 $FetchWin = New-ToyWindow $true
 $script:Fetch = $null
+$BuddyWin = New-ToyWindow $true
+$script:Buddy = $null
+$BuddySprites = @{}
+$BuddyRows = @{
+    catWalkA = @('.......G.G', 'W......GGG', 'G......KWK', '.GGGGGGGWW', '.GGGGGGGG.', '.G.G..G.G.')
+    catWalkB = @('.......G.G', '.W.....GGG', 'G......KWK', '.GGGGGGGWW', '.GGGGGGGG.', '..G.G..G.G')
+    catSit = @('....G.G', '....GGG', '....KWK', '...GGWW', 'W.GGGW.', 'GGGGGG.', '.GG.WW.')
+    catHappy = @('....G.G', '....KGK', '....GAG', '...GGWW', 'W.GGGW.', 'GGGGGG.', '.GG.WW.')
+    dogWalkA = @('.......XXX..', 'X.....MXKXX.', '.X....MXXXXK', '.XXXXXXXXX..', '.XMMXXXXX...', '.X.X...X.X..')
+    dogWalkB = @('.......XXX..', '.X....MXKXX.', 'X.....MXXXXK', '.XXXXXXXXX..', '.XMMXXXXX...', '..X.X.X.X...')
+    dogSit = @('....XXX..', '...MXKXX.', '...MXXXXK', '...XXXX..', 'X.XMXX...', 'XXXXXX...', '.XX.XX...')
+    dogHappy = @('....XXX..', '...MXXXX.', '...MXXXXK', '...XXXXA.', 'X.XMXXA..', 'XXXXXX...', '.XX.XX...')
+}
+foreach ($k in $BuddyRows.Keys) {
+    $BuddySprites["${k}R"] = New-Sprite $BuddyRows[$k]
+    $BuddySprites["${k}L"] = New-Sprite @($BuddyRows[$k] | ForEach-Object { $c = $_.ToCharArray(); [Array]::Reverse($c); -join $c })
+}
 $script:Toy = $null
 $script:Pile = $null
 $script:Back = $null
@@ -5167,6 +5180,7 @@ function Move-ToyWindow($W, [double]$X, [double]$Y) {
 }
 
 function New-Toy([string]$Kind) {
+    if ($Kind -in 'cat', 'dog') { Start-Buddy $Kind; return }
     if ($Kind -eq 'ball') { New-FetchBall; return }
     $wa = Get-WorkArea $Pet.X ($Pet.Y - 10)
     $side = if ($Pet.X - $wa.Left -gt $wa.Right - $Pet.X) { -1 } else { 1 }
@@ -5340,6 +5354,7 @@ function Step-ToyFly($t, [double]$Dt, [double]$R) {
 function Step-Toys([double]$Dt) {
     $now = [DateTime]::Now
     if ($script:Fetch) { Step-Fetch $Dt }
+    if ($script:Buddy) { Step-Buddy $Dt }
     if ($script:Pile -and $now -gt $script:Pile.Until -and -not $script:Toy) { $PileWin.Hide(); $script:Pile = $null }
     if ($script:GiftPending -and $Pet.Mode -in 'idle', 'dock' -and -not $Pet.Hop) { $script:GiftPending = $false; Open-Gift }
     if ($script:GiftNext -and $now -ge $script:GiftNext.At) { Open-GiftItem }
@@ -5390,6 +5405,7 @@ function Remove-Toy([string]$Kind) {
         'pile' { $PileWin.Hide(); $script:Pile = $null; $script:BackAt = $null }
         'gift' { if ($script:Toy -and $script:Toy.Kind -eq 'gift') { $ToyWin.Hide(); $script:Toy = $null } }
         'fetch' { $FetchWin.Hide(); $script:Fetch = $null }
+        'buddy' { $b = $script:Buddy; if ($b -and $b.Phase -ne 'leave') { Start-BuddyLeave 3.0 } else { $BuddyWin.Hide(); $script:Buddy = $null } }
     }
 }
 
@@ -5496,6 +5512,124 @@ function Step-FetchCarry {
     $Pet.TargetX = $tx
 }
 
+function Test-FetchRun { $script:Fetch -and ($script:Fetch.Want -or $script:Fetch.Phase -eq 'carry') }
+
+function Start-Buddy([string]$Kind) {
+    $wa = Get-WorkArea $Pet.X ($Pet.Y - 10)
+    $side = if ($Pet.X - $wa.Left -lt $wa.Right - $Pet.X) { -1 } else { 1 }
+    $x = if ($side -lt 0) { $wa.Left - 30 } else { $wa.Right + 30 }
+    $mins = if ($Kind -eq 'dog') { Get-Random -Minimum 4 -Maximum 7 } else { Get-Random -Minimum 3 -Maximum 6 }
+    $script:Buddy = @{ Kind = $Kind; X = [double]$x; Floor = $wa.Bottom; Phase = 'walk'; T = 0.0; Dir = -$side; Speed = $(if ($Kind -eq 'dog') { 75.0 } else { 55.0 })
+        TargetX = [Math]::Min($wa.Right - 40, [Math]::Max($wa.Left + 40, $Pet.X + $side * (Get-Random -Minimum 70 -Maximum 130)))
+        Until = [DateTime]::Now.AddMinutes($mins); NextPet = [DateTime]::Now.AddSeconds((Get-Random -Minimum 8 -Maximum 16)); Look = ''; Rest = 0.0; Fast = 1.0 }
+    $BuddyWin.Content.Opacity = 1.0
+    Set-BuddyLook 'WalkA'
+}
+
+function Set-BuddyLook([string]$Pose) {
+    $b = $script:Buddy
+    $name = "$($b.Kind)$Pose$(if ($b.Dir -lt 0) { 'L' } else { 'R' })"
+    if ($b.Look -ne $name) {
+        $b.Look = $name
+        $src = $BuddySprites[$name]
+        $BuddyWin.Content.Source = $src
+        $BuddyWin.Content.Width = $src.PixelWidth * $Scale
+        $BuddyWin.Content.Height = $src.PixelHeight * $Scale
+    }
+    if ($Pet.FullScreen) { if ($BuddyWin.IsVisible) { $BuddyWin.Hide() }; return }
+    $wa = Get-WorkArea $b.X ($b.Floor - 10)
+    $b.Floor = $wa.Bottom
+    $BuddyWin.Left = [Math]::Round($b.X - $BuddyWin.Content.Width / 2)
+    $BuddyWin.Top = [Math]::Round($b.Floor - $BuddyWin.Content.Height)
+    if (-not $BuddyWin.IsVisible) { $BuddyWin.Show() }
+}
+
+function Start-BuddyLeave([double]$Fast) {
+    $b = $script:Buddy
+    $wa = Get-WorkArea $b.X ($b.Floor - 10)
+    $b.TargetX = if ($b.X - $wa.Left -lt $wa.Right - $b.X) { $wa.Left - 60 } else { $wa.Right + 60 }
+    $b.Phase = 'leave'
+    $b.Fast = $Fast
+    $b.T = 0.0
+}
+
+function Invoke-BuddyHappy {
+    $b = $script:Buddy
+    $b.Phase = 'pet'
+    $b.T = 0.0
+    Add-Burst 'hearts' $b.X ($b.Floor - 8 * $Scale)
+}
+
+function Step-Buddy([double]$Dt) {
+    $b = $script:Buddy
+    $b.T += $Dt
+    $now = [DateTime]::Now
+    $wa = Get-WorkArea $b.X ($b.Floor - 10)
+    if ($now -ge $b.Until -and $b.Phase -in 'sit', 'walk') { Start-BuddyLeave 1.5 }
+    switch ($b.Phase) {
+        { $_ -in 'walk', 'leave' } {
+            $dx = $b.TargetX - $b.X
+            $step = $b.Speed * $b.Fast * $Dt
+            if ([Math]::Abs($dx) -le $step) {
+                $b.X = $b.TargetX
+                if ($b.Phase -eq 'leave') { Remove-Toy 'buddy'; return }
+                $b.Phase = 'sit'
+                $b.T = 0.0
+                $b.Rest = 3 + (Get-Random -Maximum 70) / 10
+            } else {
+                $b.X += [Math]::Sign($dx) * $step
+                $b.Dir = [Math]::Sign($dx)
+            }
+            if ($b.Phase -eq 'leave' -and ($b.X -lt $wa.Left -or $b.X -gt $wa.Right)) { $BuddyWin.Content.Opacity = [Math]::Max(0.0, $BuddyWin.Content.Opacity - $Dt * 3) }
+            $period = 0.36 / [Math]::Sqrt($b.Fast)
+            Set-BuddyLook $(if ($b.Phase -eq 'sit') { 'Sit' } elseif ([int]([Math]::Floor($b.T / $period)) % 2) { 'WalkA' } else { 'WalkB' })
+        }
+        'sit' {
+            $far = [Math]::Abs($Pet.X - $b.X) -gt 360
+            if ($b.T -ge $b.Rest -or ($far -and $b.T -gt 1.5)) {
+                $tx = $Pet.X + (Get-Random -Minimum 60 -Maximum 220) * $(if ((Get-Random -Maximum 2) -eq 0) { -1 } else { 1 })
+                $b.TargetX = [Math]::Min($wa.Right - 30, [Math]::Max($wa.Left + 30, $tx))
+                if ([Math]::Abs($b.TargetX - $b.X) -gt 25) { $b.Phase = 'walk'; $b.T = 0.0 } else { $b.T = 0.0; $b.Rest = 2.0 }
+            } elseif ([Math]::Abs($Pet.X - $b.X) -gt 8) { $b.Dir = [Math]::Sign($Pet.X - $b.X) }
+            Set-BuddyLook 'Sit'
+        }
+        'wait' {
+            Set-BuddyLook 'Sit'
+            $spot = $b.X + $b.Side * 12 * $Scale
+            if ($b.T -gt 12 -or $Pet.Mode -notin 'idle', 'walk' -or $Pet.Hop) { $b.Phase = 'sit'; $b.T = 0.0; $b.Rest = 2.0; return }
+            if ($Pet.Mode -eq 'idle' -and [Math]::Abs($Pet.X - $spot) -lt 8) {
+                Set-Facing ($b.X - $Pet.X)
+                $Pet.Activity = ''
+                Start-React 'pat' 2.4
+                $Pet.Timer = [Math]::Max($Pet.Timer, 3.5)
+                Add-Happy 4
+                Invoke-BuddyHappy
+            } elseif ($Pet.Mode -eq 'idle') { $Pet.Mode = 'walk'; $Pet.Move = ''; $Pet.MoveStartX = $Pet.X; $Pet.TargetX = $spot }
+        }
+        'pet' {
+            $b.Dir = [Math]::Sign($Pet.X - $b.X)
+            if ($b.Dir -eq 0) { $b.Dir = 1 }
+            Set-BuddyLook 'Happy'
+            if ($b.T -ge 1.2 -and $b.T - $Dt -lt 1.2) { Add-Burst 'hearts' (($b.X + $Pet.X) / 2) ($b.Floor - 10 * $Scale) }
+            if ($b.T -ge 2.4) { $b.Phase = 'sit'; $b.T = 0.0; $b.Rest = 3.0 }
+        }
+    }
+    if ($script:Buddy -ne $b) { return }
+    if ($b.Phase -in 'sit', 'walk' -and $now -ge $b.NextPet -and (Test-PetFree) -and -not $Pet.Activity -and -not (Test-FetchRun) -and [Math]::Abs($Pet.Y - $b.Floor) -lt 4) {
+        $b.NextPet = $now.AddSeconds((Get-Random -Minimum 35 -Maximum 75))
+        $b.Side = if ($Pet.X -ge $b.X) { 1 } else { -1 }
+        $spot = [Math]::Min($wa.Right - 40, [Math]::Max($wa.Left + 40, $b.X + $b.Side * 12 * $Scale))
+        if ([Math]::Abs($spot - ($b.X + $b.Side * 12 * $Scale)) -gt 1) { $b.Side = -$b.Side }
+        $b.Phase = 'wait'
+        $b.T = 0.0
+        $Pet.Mode = 'walk'
+        $Pet.Move = ''
+        $Pet.MoveStartX = $Pet.X
+        $Pet.TargetX = $b.X + $b.Side * 12 * $Scale
+    }
+    if ($b.Phase -ne 'sit') { $script:FastUntil = $Clock.Elapsed.TotalSeconds + 0.3 }
+}
+
 function Step-Fetch([double]$Dt) {
     $f = $script:Fetch
     $f.T += $Dt
@@ -5568,6 +5702,8 @@ $FetchWin.Content.Add_MouseLeftButtonDown({
     $f.Phase = 'drag'; $f.LastM = $null; $f.Vx = 0.0; $f.Vy = 0.0
 })
 $FetchWin.Content.Add_MouseRightButtonUp({ param($sender, $e) $e.Handled = $true; if ($script:Fetch) { Show-ToyMenu $sender 'fetch' } })
+$BuddyWin.Content.Add_MouseLeftButtonDown({ $b = $script:Buddy; if ($b -and $b.Phase -in 'sit', 'walk') { Invoke-BuddyHappy } })
+$BuddyWin.Content.Add_MouseRightButtonUp({ param($sender, $e) $e.Handled = $true; if ($script:Buddy) { Show-ToyMenu $sender 'buddy' } })
 
 $UpdateCheckFile = Join-Path $Base 'update-check.ps1'
 if (Test-Path -LiteralPath $UpdateCheckFile) { . $UpdateCheckFile }
@@ -5575,6 +5711,31 @@ if (Test-Path -LiteralPath $UpdateCheckFile) { . $UpdateCheckFile }
 $SnapshotRequest = Join-Path $Base 'snapshot.request'
 $SwingRequest = Join-Path $Base 'swing.request'
 $rareReq = Join-Path $Base 'rare.request'
+function Save-SceneShot {
+    $wa = Get-WorkArea $Pet.X ($Pet.Y - 10)
+    $w = [int]($wa.Right - $wa.Left)
+    $h = [int]($wa.Bottom - $wa.Top)
+    $dv = New-Object System.Windows.Media.DrawingVisual
+    [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($dv, 'NearestNeighbor')
+    $dc = $dv.RenderOpen()
+    $dc.DrawRectangle((New-Brush '#5A5A66'), $null, (New-Object System.Windows.Rect(0, 0, $w, $h)))
+    foreach ($win in @($WebWindow, $Window, $PileWin, $ToyWin, $BackWin, $FetchWin, $BuddyWin)) {
+        if ($win.ActualWidth -le 0 -or ($win -ne $Window -and -not $win.IsVisible -and -not $Pet.FullScreen)) { continue }
+        $cw = $win.Content.ActualWidth
+        $ch = $win.Content.ActualHeight
+        $rb = New-Object System.Windows.Media.Imaging.RenderTargetBitmap([int][Math]::Ceiling($cw), [int][Math]::Ceiling($ch), 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
+        $rb.Render($win.Content)
+        $dc.DrawImage($rb, (New-Object System.Windows.Rect(($win.Left - $wa.Left), ($win.Top - $wa.Top), $rb.PixelWidth, $rb.PixelHeight)))
+    }
+    $dc.Close()
+    $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($w, $h, 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
+    $bmp.Render($dv)
+    $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+    $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+    $fs = [System.IO.File]::Create((Join-Path $Base 'snapshot-scene.png'))
+    try { $enc.Save($fs) } finally { $fs.Close() }
+}
+
 function Save-Snapshot {
     $wantLooks = ([string][System.IO.File]::ReadAllText($SnapshotRequest)).Trim() -eq 'looks'
     Remove-Item -LiteralPath $SnapshotRequest -Force
@@ -5644,6 +5805,7 @@ function Save-Snapshot {
     $fs = [System.IO.File]::Create((Join-Path $Base 'snapshot-looks.png'))
     try { $enc2.Save($fs) } finally { $fs.Close() }
     }
+    Save-SceneShot
     $state = [ordered]@{
         mode = $Pet.Mode; activity = $Pet.Activity; hover = (Test-Hover); nextAct = $Pet.NextActivity.ToString("HH:mm:ss"); x = $Pet.X; y = $Pet.Y; left = $Window.Left; top = $Window.Top; dpi = $Pet.Dpi
         alert = $Pet.Alert; queue = @($Pet.Queue); registrySupported = $script:RegistrySupported

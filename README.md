@@ -58,6 +58,7 @@ Each session is a dot above the pet's head.
 - **Throw**: flick it with the mouse. It flies, bounces off the outer edges and either saves itself with a parachute or lands on its face.
 - **Ctrl+Alt+C**: calls it to the mouse with the summary.
 - **Fetch**: Right click > Animations > Toys and friends > Ball drops a red ball next to the pet. Drag and throw it; the pet runs after it, carries it back under your cursor and drops it there. Right click the ball to tidy it up.
+- **Cat and dog**: they also come by hand from Right click > Animations > Toys and friends. Click one to pet it yourself, right click it > Tidy up to send it home.
 - **Right click**: menu with Animations (start any animation by hand, grouped by kind, with the rarity and gift collections at the end), alert settings, look and behaviour toggles, and quit.
 
 ## What it does on its own
@@ -66,7 +67,7 @@ Each session is a dot above the pet's head.
 - **Resting spots**: every few minutes it may pick a hammock, a swing, a hammock strung across a corner, or a small shelf on the screen edge. Each can hang from the top edge of the active window or from the monitor edge. Clicking it while it rests makes it stay longer.
 - **Windows**: it stands on the top edge of the active window, climbs its side, sits on its corner with legs dangling, hangs on a thread from maximized windows, peeks over the top edge, and sometimes builds a rope bridge to a neighbouring window.
 - **Rare spots**: a rocking chair with a reading lamp and a small tent.
-- **Rarities**: one shared pool, first one after 10 to 30 minutes. A UFO abduction, a ninja, a teleport, a dragon flying by, a meteor shower, a rainbow, costumes, a visiting cat or dog, seasonal ones (Halloween, Santa, your birthday) and more. Right click > Animations > Rarity collection shows what you've found and lets you replay it.
+- **Rarities**: one shared pool, first one after 10 to 30 minutes. A UFO abduction, a ninja, a teleport, a dragon flying by, a meteor shower, a rainbow, costumes, a cat or dog that stays for a few minutes, walks around near the pet and gets petted now and then, seasonal ones (Halloween, Santa, your birthday) and more. Right click > Animations > Rarity collection shows what you've found and lets you replay it.
 - **Winter**: in December the pet decorates a tree, drinks cocoa, wraps presents and eats gingerbread. Now and then a snow pile appears: drag a snowball out of it and throw it at the pet, which throws back at your cursor. Sometimes a gift drops from the sky; give it to the pet (or let it find it) to see what's inside. Everything it unwraps, including a rare magic wand and crown, goes into Right click > Animations > Gift collection. Both are also in Right click > Animations > Christmas.
 - **Moods**: hearts in the summary. Petting, high fives and finished tasks make it happier. Shaking it, angering it or ignoring it for a long time makes it sad.
 
@@ -137,7 +138,7 @@ Settings live in `config.json`, created on first start. Most of them can also be
 
 The pet logs to `pet.log`. It also watches two request files in its folder:
 
-- `snapshot.request`: writes `snapshot.png`, `snapshot-overlay.png` and `snapshot.json` (state, sessions, tick timing, memory). With the text `looks` it also renders `snapshot-looks.png`.
+- `snapshot.request`: writes `snapshot.png`, `snapshot-overlay.png`, `snapshot-scene.png` (the pet's monitor with all its windows, toys included) and `snapshot.json` (state, sessions, tick timing, memory). With the text `looks` it also renders `snapshot-looks.png`.
 - `rare.request`: runs one command, for example `ufo`, `act:coffee`, `move:skate`, `react:sneeze`, `rest:hammock:window`, `spotchair`, `perch:climb`, `scene:eureka`, `burst:confetti`, `say:Title|Text`, `lang:cs`, `update` (runs the version check now), `dock`, `undock`, `hide`.
 
 `bash dev/demo.sh` walks through most of it, one sign per step.
