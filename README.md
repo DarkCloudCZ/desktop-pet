@@ -57,6 +57,7 @@ Each session is a dot above the pet's head.
 - **Drag**: carry it anywhere, also to another monitor.
 - **Throw**: flick it with the mouse. It flies, bounces off the outer edges and either saves itself with a parachute or lands on its face.
 - **Ctrl+Alt+C**: calls it to the mouse with the summary.
+- **Fetch**: Right click > Animations > Toys and friends > Ball drops a red ball next to the pet. Drag and throw it; the pet runs after it, carries it back under your cursor and drops it there. Right click the ball to tidy it up.
 - **Right click**: menu with Animations (start any animation by hand, grouped by kind, with the rarity collection at the end), alert settings, look and behaviour toggles, and quit.
 
 ## What it does on its own
