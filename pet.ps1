@@ -1642,12 +1642,13 @@ function Update-WindowPosition {
 
 $script:OnScreenKey = ''
 function Update-OnScreen {
-    $key = "$($Pet.X)|$($Pet.Y)|$($Pet.Offset)|$($Pet.Mode)|$($Pet.Layout)|$($uiSign.Visibility)|$($uiSign.ActualWidth)|$($uiDots.ActualWidth)|$($uiDots.ActualHeight)|$($uiRoot.ActualHeight)|$($uiPetGrid.ActualHeight)"
+    $key = "$($Pet.X)|$($Pet.Y)|$($Pet.Offset)|$($Pet.Mode)|$($Pet.Layout)|$($uiSign.Visibility)|$($uiSign.ActualWidth)|$($uiSign.ActualHeight)|$($uiDots.ActualWidth)|$($uiDots.ActualHeight)|$($uiRoot.ActualHeight)|$($uiPetGrid.ActualHeight)"
     if ($key -eq $script:OnScreenKey) { return }
     $script:OnScreenKey = $key
     $wa = Get-WorkArea $Pet.X ($Pet.Y - 10)
     $headroom = $Pet.Y - $Pet.Offset - $wa.Top
-    $script:SignBelow = $headroom -lt $(if ($script:SignBelow) { 300 } else { 260 })
+    $need = [Math]::Max(260, $uiSign.ActualHeight + $uiDots.ActualHeight + 40)
+    $script:SignBelow = $headroom -lt $(if ($script:SignBelow) { $need + 40 } else { $need })
     $dotsBelow = $uiDots.ActualHeight -gt 0 -and ($Pet.Mode -in 'seat', 'hang', 'zip', 'bungee' -or $headroom -lt 120)
     $ddy = if ($dotsBelow) { [Math]::Round($uiPetGrid.ActualHeight + $uiDots.ActualHeight + 10) } else { 0.0 }
     if ($uiDots.RenderTransform.Y -ne $ddy) { $uiDots.RenderTransform.Y = $ddy }
@@ -1705,6 +1706,7 @@ function Invoke-FocusSession([string]$Id) {
 
 function Show-Sign([string]$Title, [string]$Text, [string]$Color) {
     $Text = Limit-Text $Text 260
+    $uiSign.IsHitTestVisible = $true
     $uiSignTitle.Text = $Title
     $uiSignText.Text = $Text
     $uiSignText.Visibility = if ($Text) { 'Visible' } else { 'Collapsed' }
@@ -2042,6 +2044,7 @@ function Format-Tokens([double]$N) {
 
 function Get-ContextShare($Dev) {
     $ctx = [double]$Dev.ctx
+    if ($Dev.pct) { return @{ Pct = [Math]::Min(100, [int]$Dev.pct); Window = $(if ($Dev.window) { [double]$Dev.window } else { $ctx }) } }
     $window = if ($ctx -gt 200000) { 1000000 } else { 200000 }
     @{ Pct = [Math]::Min(100, [int][Math]::Round($ctx * 100 / $window)); Window = $window }
 }
@@ -2108,6 +2111,7 @@ function Show-SessionHint([string]$Id) {
     if (-not $ses.Name) { $ses.Name = Resolve-Name $ses }
     $c = $StateBrush[$ses.State].Color
     Show-Sign $ses.Name '' $c.ToString()
+    $uiSign.IsHitTestVisible = $false
     $uiSignTitle.TextWrapping = 'Wrap'
     $uiSignBody.Children.Clear()
     $row = New-Object System.Windows.Controls.WrapPanel
@@ -5542,7 +5546,7 @@ function Start-Buddy([string]$Kind) {
     $x = if ($side -lt 0) { $wa.Left - 30 } else { $wa.Right + 30 }
     $mins = if ($Kind -eq 'dog') { Get-Random -Minimum 4 -Maximum 7 } else { Get-Random -Minimum 3 -Maximum 6 }
     $script:Buddy = @{ Kind = $Kind; X = [double]$x; Floor = $wa.Bottom; Phase = 'walk'; T = 0.0; Dir = -$side; Speed = $(if ($Kind -eq 'dog') { 75.0 } else { 55.0 })
-        TargetX = [Math]::Min($wa.Right - 40, [Math]::Max($wa.Left + 40, $Pet.X + $side * (Get-Random -Minimum 70 -Maximum 130)))
+        TargetX = 0.0; Off = [double]($side * (Get-Random -Minimum 50 -Maximum 90))
         Until = [DateTime]::Now.AddMinutes($mins); NextPet = [DateTime]::Now.AddSeconds((Get-Random -Minimum 8 -Maximum 16)); Look = ''; Rest = 0.0; Fast = 1.0 }
     $BuddyWin.Content.Opacity = 1.0
     Set-BuddyLook 'WalkA'
@@ -5590,6 +5594,12 @@ function Step-Buddy([double]$Dt) {
     if ($now -ge $b.Until -and $b.Phase -in 'sit', 'walk') { Start-BuddyLeave 1.5 }
     switch ($b.Phase) {
         { $_ -in 'walk', 'leave' } {
+            if ($b.Phase -eq 'walk') {
+                $pw = Get-WorkArea $Pet.X ($Pet.Y - 10)
+                $b.TargetX = [Math]::Min($pw.Right - 30, [Math]::Max($pw.Left + 30, $Pet.X + $b.Off))
+                $gap = [Math]::Abs($b.TargetX - $b.X)
+                $b.Fast = if ($gap -gt 400) { 4.0 } elseif ($gap -gt 220) { 2.6 } elseif ($gap -gt 110) { 1.6 } else { 1.0 }
+            }
             $dx = $b.TargetX - $b.X
             $step = $b.Speed * $b.Fast * $Dt
             if ([Math]::Abs($dx) -le $step) {
@@ -5597,7 +5607,7 @@ function Step-Buddy([double]$Dt) {
                 if ($b.Phase -eq 'leave') { Remove-Toy 'buddy'; return }
                 $b.Phase = 'sit'
                 $b.T = 0.0
-                $b.Rest = 3 + (Get-Random -Maximum 70) / 10
+                $b.Rest = 2 + (Get-Random -Maximum 50) / 10
             } else {
                 $b.X += [Math]::Sign($dx) * $step
                 $b.Dir = [Math]::Sign($dx)
@@ -5607,12 +5617,17 @@ function Step-Buddy([double]$Dt) {
             Set-BuddyLook $(if ($b.Phase -eq 'sit') { 'Sit' } elseif ([int]([Math]::Floor($b.T / $period)) % 2) { 'WalkA' } else { 'WalkB' })
         }
         'sit' {
-            $far = [Math]::Abs($Pet.X - $b.X) -gt 360
-            if ($b.T -ge $b.Rest -or ($far -and $b.T -gt 1.5)) {
-                $tx = $Pet.X + (Get-Random -Minimum 60 -Maximum 220) * $(if ((Get-Random -Maximum 2) -eq 0) { -1 } else { 1 })
-                $b.TargetX = [Math]::Min($wa.Right - 30, [Math]::Max($wa.Left + 30, $tx))
-                if ([Math]::Abs($b.TargetX - $b.X) -gt 25) { $b.Phase = 'walk'; $b.T = 0.0 } else { $b.T = 0.0; $b.Rest = 2.0 }
-            } elseif ([Math]::Abs($Pet.X - $b.X) -gt 8) { $b.Dir = [Math]::Sign($Pet.X - $b.X) }
+            $d = $b.X - $Pet.X
+            $side = if ($d -lt 0) { -1 } else { 1 }
+            $lim = if ($b.Kind -eq 'dog') { 115 } else { 160 }
+            if ([Math]::Abs($d) -gt $lim -and $b.T -gt 0.4) {
+                $b.Off = [double]($side * (Get-Random -Minimum 45 -Maximum 85))
+                $b.Phase = 'walk'; $b.T = 0.0
+            } elseif ($b.T -ge $b.Rest) {
+                if ((Get-Random -Maximum 100) -lt 35) { $side = -$side }
+                $b.Off = [double]($side * (Get-Random -Minimum 45 -Maximum 105))
+                if ([Math]::Abs($Pet.X + $b.Off - $b.X) -gt 20) { $b.Phase = 'walk'; $b.T = 0.0 } else { $b.T = 0.0; $b.Rest = 2.0 }
+            } elseif ([Math]::Abs($d) -gt 8) { $b.Dir = -$side }
             Set-BuddyLook 'Sit'
         }
         'wait' {

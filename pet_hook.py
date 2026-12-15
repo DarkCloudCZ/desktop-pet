@@ -187,6 +187,22 @@ def add_usage(st, usage):
         st["cache"] += (usage.get("cache_read_input_tokens") or 0) + (usage.get("cache_creation_input_tokens") or 0)
 
 
+def context_feed(session_id, ctx):
+    """Claude Code's own context percentage, if the status line hands it over in ctx/<session>.json."""
+    path = os.path.join(BASE, "ctx", re.sub(r"[^\w-]", "", session_id) + ".json")
+    try:
+        if time.time() - os.path.getmtime(path) > 600:
+            return None, None
+        with open(path, encoding="utf-8") as f:
+            cw = json.load(f)
+    except (OSError, ValueError):
+        return None, None
+    pct = cw.get("used_percentage")
+    if not pct:
+        return None, None
+    return pct, int(round(ctx * 100 / pct, -4)) or None
+
+
 def dev_stats(session_id, transcript):
     """Token, context and tool totals for a session, read incrementally from its transcript."""
     path = os.path.join(DEVSTATS, re.sub(r"[^\w-]", "", session_id) + ".json")
@@ -238,7 +254,8 @@ def dev_stats(session_id, transcript):
     u = st["usage"] or {}
     ctx = (u.get("input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0) + (u.get("cache_creation_input_tokens") or 0)
     tools = sorted(st["tools"].items(), key=lambda kv: -kv[1])
-    return {"ctx": ctx, "in": total["in"], "out": total["out"], "cache": total["cache"], "model": st["model"],
+    pct, window = context_feed(session_id, ctx)
+    return {"ctx": ctx, "pct": pct, "window": window, "in": total["in"], "out": total["out"], "cache": total["cache"], "model": st["model"],
             "calls": sum(st["tools"].values()), "tools": [[k, v] for k, v in tools[:4]]}
 
 
