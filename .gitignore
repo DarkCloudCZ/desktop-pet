@@ -9,3 +9,4 @@ config.json
 rarities.json
 pet-state.json
 update-seen.json
+devstats/

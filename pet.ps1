@@ -41,6 +41,7 @@ $Config = [ordered]@{
     effects = $true
     language = 'en'
     checkUpdates = $true
+    devMode = $false
 }
 function Save-Config {
     try { $Config | ConvertTo-Json | Set-Content -LiteralPath $ConfigFile -Encoding UTF8 } catch { Write-Log "config save: $_" }
@@ -1776,7 +1777,7 @@ function Get-Session([string]$Id) {
     $ses = $Sessions[$Id]
     if (-not $ses) {
         $ses = [pscustomobject]@{
-            Id = $Id; Name = ''; EventTitle = ''; Cwd = ''; Transcript = ''; State = 'idle'; Detail = ''; HookSeen = $false; Background = $false; TurnStart = [DateTime]::MinValue; Muted = $false; NextNudge = [DateTime]::MinValue; Summary = ''; HostPids = @()
+            Id = $Id; Name = ''; EventTitle = ''; Cwd = ''; Transcript = ''; State = 'idle'; Detail = ''; HookSeen = $false; Background = $false; TurnStart = [DateTime]::MinValue; Muted = $false; NextNudge = [DateTime]::MinValue; Summary = ''; HostPids = @(); Dev = $null; LastTool = ''; CtxWarned = $false
             Changed = [DateTime]::Now; Seen = [DateTime]::Now; InRegistry = $false; Order = $script:OrderSeq
         }
         $script:OrderSeq += 1
@@ -1891,6 +1892,11 @@ function Invoke-PetEvent($Ev, [bool]$Fresh) {
     if ($Ev.transcript_path) { $ses.Transcript = [string]$Ev.transcript_path }
     if ($Ev.session_title) { $ses.EventTitle = [string]$Ev.session_title }
     $ses.HookSeen = $true
+    if ($Ev.dev) {
+        $ses.Dev = $Ev.dev
+        if ($Config.devMode) { $script:DotsDirty = $true; if ($Fresh) { Test-ContextWarning $ses } }
+    }
+    if ($Ev.tool_name -and $Ev.hook_event_name -eq 'PostToolUse') { $ses.LastTool = [string]$Ev.tool_name }
     if ($Fresh) { $Pet.LastActivity = [DateTime]::Now }
     switch ([string]$Ev.hook_event_name) {
         'SessionStart' { Set-State $ses 'idle' }
@@ -2008,6 +2014,74 @@ function Get-VisibleSessions {
     @($Sessions.Values | Where-Object { $_.InRegistry -or -not $script:RegistrySupported } | Sort-Object Order)
 }
 
+function Format-Tokens([double]$N) {
+    if ($N -ge 1000000) { return ('{0:0.#}M' -f ($N / 1000000)) }
+    if ($N -ge 1000) { return ('{0:0}k' -f ($N / 1000)) }
+    [string][int]$N
+}
+
+function Get-ContextShare($Dev) {
+    $ctx = [double]$Dev.ctx
+    $window = if ($ctx -gt 200000) { 1000000 } else { 200000 }
+    @{ Pct = [Math]::Min(100, [int][Math]::Round($ctx * 100 / $window)); Window = $window }
+}
+
+function Get-ContextColor([int]$Pct) {
+    if ($Pct -ge 80) { return '#E04848' }
+    if ($Pct -ge 50) { return '#E8B020' }
+    '#5BAA4A'
+}
+
+function Add-DevLine([string]$Text, [string]$Color) {
+    $tb = New-SignText $Text 11 $Color
+    $tb.TextWrapping = 'Wrap'
+    $tb.MaxWidth = 260
+    $tb.HorizontalAlignment = 'Left'
+    [void]$uiSignBody.Children.Add($tb)
+}
+
+function Add-DevDetails($Ses) {
+    $d = $Ses.Dev
+    [void]$uiSignBody.Children.Add((New-SignRule))
+    $share = Get-ContextShare $d
+    Add-DevLine ('{0}  {1} %  ·  {2} / {3}' -f (Tr 'dev.context'), $share.Pct, (Format-Tokens $d.ctx), (Format-Tokens $share.Window)) '#6B5B4E'
+    $track = New-Object System.Windows.Controls.Border
+    $track.Width = 240
+    $track.Height = 6
+    $track.HorizontalAlignment = 'Left'
+    $track.CornerRadius = New-Object System.Windows.CornerRadius 3
+    $track.Background = New-Brush '#EADFD3'
+    $track.Margin = New-Object System.Windows.Thickness 0, 3, 0, 4
+    $fill = New-Object System.Windows.Controls.Border
+    $fill.HorizontalAlignment = 'Left'
+    $fill.Width = [Math]::Max(3, 240 * $share.Pct / 100)
+    $fill.CornerRadius = New-Object System.Windows.CornerRadius 3
+    $fill.Background = New-Brush (Get-ContextColor $share.Pct)
+    $track.Child = $fill
+    [void]$uiSignBody.Children.Add($track)
+    Add-DevLine (Tr 'dev.tokens' (Format-Tokens $d.in) (Format-Tokens $d.out) (Format-Tokens $d.cache)) '#6B5B4E'
+    $top = (@($d.tools) | ForEach-Object { '{0} {1}' -f $_[0], $_[1] }) -join ', '
+    $tools = Tr 'dev.tools' ([int]$d.calls)
+    if ($top) { $tools += " ($top)" }
+    Add-DevLine $tools '#6B5B4E'
+    if ($d.model) { Add-DevLine (Tr 'dev.model' ([string]$d.model)) '#A39A93' }
+    if ($Ses.State -eq 'working' -and $Ses.TurnStart -gt [DateTime]::MinValue) {
+        $mins = [int]([DateTime]::Now - $Ses.TurnStart).TotalMinutes
+        $run = if ($mins -ge 60) { '{0} h {1} min' -f [Math]::Floor($mins / 60), ($mins % 60) } else { "$mins min" }
+        Add-DevLine (Tr 'dev.turn' $run) '#A39A93'
+    }
+    if ($Ses.LastTool) { Add-DevLine (Tr 'dev.last' $Ses.LastTool) '#A39A93' }
+}
+
+function Test-ContextWarning($Ses) {
+    $pct = (Get-ContextShare $Ses.Dev).Pct
+    if ($pct -lt 80 -or $Ses.CtxWarned -or $Pet.Mode -eq 'alert') { return }
+    $Ses.CtxWarned = $true
+    if (-not $Ses.Name) { $Ses.Name = Resolve-Name $Ses }
+    Show-Sign (Tr 'dev.ctxWarn') (Tr 'dev.ctxWarnText' $Ses.Name $pct) '#E04848'
+    $Pet.Hint = $false
+}
+
 function Show-SessionHint([string]$Id) {
     $ses = $Sessions[$Id]
     if (-not $ses -or $Pet.Mode -eq 'alert') { return }
@@ -2029,6 +2103,7 @@ function Show-SessionHint([string]$Id) {
         $q.Margin = New-Object System.Windows.Thickness 0, 6, 0, 0
         [void]$uiSignBody.Children.Add($q)
     }
+    if ($Config.devMode -and $ses.Dev) { Add-DevDetails $ses }
     if ($ses.State -eq 'done' -and $Config.showHints) {
         [void]$uiSignBody.Children.Add((New-SignRule))
         [void]$uiSignBody.Children.Add((New-SignText (Tr 'sign.clickSeen') 11 '#A39A93'))
@@ -2193,6 +2268,7 @@ function Update-Dots {
         $dot.Fill = $StateBrush[$ses.State]
         $dot.Stroke = [System.Windows.Media.Brushes]::White
         $dot.StrokeThickness = 1.5
+        if ($Config.devMode -and $ses.Dev) { $dot.Stroke = New-Brush (Get-ContextColor (Get-ContextShare $ses.Dev).Pct); $dot.StrokeThickness = 2.5 }
         $dot.HorizontalAlignment = 'Center'
         $dot.VerticalAlignment = 'Center'
         $cell = New-Object System.Windows.Controls.Border
@@ -4686,6 +4762,7 @@ function Show-PetMenu {
         $hotkeyItem,
         (New-MenuItem (Tr 'menu.openConfig') { Start-Process notepad.exe -ArgumentList "`"$ConfigFile`"" })
     )
+    $sys += New-MenuItem (Tr 'menu.devMode') { $Config.devMode = -not $Config.devMode; Save-Config; $script:DotsDirty = $true } ([bool]$Config.devMode)
     if ($script:Upd) { $sys += New-MenuItem (Tr 'menu.checkUpdates') { $Config.checkUpdates = -not $Config.checkUpdates; Save-Config } ([bool]$Config.checkUpdates) }
     $sys += $versionItem
     [void]$menu.Items.Add((New-SubMenu (Tr 'menu.system') $sys))

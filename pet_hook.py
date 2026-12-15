@@ -11,6 +11,7 @@ import uuid
 BASE = os.path.join(os.path.expanduser("~"), ".claude", "desktop-pet")
 EVENTS = os.path.join(BASE, "events")
 HEARTBEAT = os.path.join(BASE, "pet.heartbeat")
+DEVSTATS = os.path.join(BASE, "devstats")
 FIELDS = (
     "hook_event_name", "session_id", "cwd", "transcript_path", "session_title",
     "message", "notification_type", "source", "reason", "tool_name",
@@ -153,6 +154,12 @@ def write_event(data):
         event["background"] = pending_background(data.get("transcript_path") or "")
     elif hook == "PreToolUse":
         event["question"] = ask_question(data)
+    if hook in ("SessionStart", "UserPromptSubmit", "Stop", "PostToolUse") and data.get("transcript_path") \
+            and data.get("session_id") and dev_mode():
+        try:
+            event["dev"] = dev_stats(data["session_id"], data["transcript_path"])
+        except Exception:  # noqa: BLE001
+            pass
     if hook in ("SessionStart", "UserPromptSubmit", "Stop") and os.name == "nt":
         try:
             event["host_pids"] = host_pids()
@@ -163,6 +170,76 @@ def write_event(data):
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(event, f, ensure_ascii=False)
     os.replace(tmp, os.path.join(EVENTS, name))
+
+
+def dev_mode():
+    try:
+        with open(os.path.join(BASE, "config.json"), encoding="utf-8-sig") as f:
+            return bool(json.load(f).get("devMode"))
+    except (OSError, ValueError):
+        return False
+
+
+def add_usage(st, usage):
+    if usage:
+        st["in"] += usage.get("input_tokens") or 0
+        st["out"] += usage.get("output_tokens") or 0
+        st["cache"] += (usage.get("cache_read_input_tokens") or 0) + (usage.get("cache_creation_input_tokens") or 0)
+
+
+def dev_stats(session_id, transcript):
+    """Token, context and tool totals for a session, read incrementally from its transcript."""
+    path = os.path.join(DEVSTATS, re.sub(r"[^\w-]", "", session_id) + ".json")
+    try:
+        with open(path, encoding="utf-8") as f:
+            st = json.load(f)
+    except (OSError, ValueError):
+        st = {}
+    if st.get("transcript") != transcript:
+        st = {"transcript": transcript, "offset": 0, "in": 0, "out": 0, "cache": 0, "tools": {}, "model": "",
+              "started": "", "msg": "", "usage": None}
+    try:
+        with open(transcript, "rb") as f:
+            f.seek(st["offset"])
+            chunk = f.read()
+    except OSError:
+        return None
+    end = chunk.rfind(b"\n") + 1
+    for raw in chunk[:end].splitlines():
+        if st["started"] and b'"assistant"' not in raw:
+            continue
+        try:
+            entry = json.loads(raw)
+        except ValueError:
+            continue
+        if not st["started"] and entry.get("timestamp"):
+            st["started"] = entry["timestamp"]
+        if entry.get("type") != "assistant" or entry.get("isSidechain"):
+            continue
+        msg = entry.get("message") or {}
+        for c in msg.get("content") or []:
+            if isinstance(c, dict) and c.get("type") == "tool_use":
+                name = c.get("name") or "?"
+                st["tools"][name] = st["tools"].get(name, 0) + 1
+        usage = msg.get("usage")
+        if not usage or msg.get("model") == "<synthetic>":
+            continue
+        st["model"] = msg.get("model") or st["model"]
+        if msg.get("id") != st["msg"]:
+            add_usage(st, st["usage"])
+            st["msg"] = msg.get("id")
+        st["usage"] = usage
+    st["offset"] += end
+    os.makedirs(DEVSTATS, exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(st, f)
+    total = {"in": st["in"], "out": st["out"], "cache": st["cache"]}
+    add_usage(total, st["usage"])
+    u = st["usage"] or {}
+    ctx = (u.get("input_tokens") or 0) + (u.get("cache_read_input_tokens") or 0) + (u.get("cache_creation_input_tokens") or 0)
+    tools = sorted(st["tools"].items(), key=lambda kv: -kv[1])
+    return {"ctx": ctx, "in": total["in"], "out": total["out"], "cache": total["cache"], "model": st["model"],
+            "calls": sum(st["tools"].values()), "tools": [[k, v] for k, v in tools[:4]]}
 
 
 def pet_alive():
