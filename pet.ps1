@@ -1054,6 +1054,7 @@ function Get-BoxLook([string]$Name) {
             'socks' { $pose = 'hold'; $eyes = 'sad'; $layers.Add('socks'); $layers.Add('sweat') }
             'fetchjoy' { $pose = if ($alt) { 'happy' } else { 'stand' }; $eyes = 'happy'; $layers.Add('blush') }
             'pat' { $pose = if ([int]([Math]::Floor($rt / 0.3)) % 2) { 'hold' } else { 'stand' }; $eyes = 'happy'; $layers.Add('heart'); $layers.Add('blush') }
+            'build' { $pose = if ([int]([Math]::Floor($rt / 0.25)) % 2) { 'typeA' } else { 'hold' }; $eyes = 'happy'; $layers.Add($(if ([int]([Math]::Floor($rt / 0.5)) % 2) { 'snowS' } else { 'snowM' })) }
         }
         return @($pose, $eyes, ($layers -join ','))
     }
@@ -1666,6 +1667,8 @@ function Update-OnScreen {
             $base = ($uiSign.ActualWidth / 2 + $SpriteW * $Scale / 2 + 8) * $(if ($Pet.X -gt ($wa.Left + $wa.Right) / 2) { -1 } else { 1 })
         }
     }
+    $lim = [Math]::Max(0.0, $WinW / 2 - $uiSign.ActualWidth / 2 - 18)
+    $base = [Math]::Max(-$lim, [Math]::Min($lim, $base))
     if ($SignShift.Y -ne $dy) { $SignShift.Y = $dy }
     foreach ($el in $uiSign, $uiDots) {
         if ($el.Visibility -ne 'Visible' -or $el.ActualWidth -le 0) { continue }
@@ -3036,13 +3039,13 @@ function Step-Throw([double]$Dt) {
         $h = $wa.Bottom - $Pet.Y
         $r = switch ($script:ThrowForce) { 'chute' { 0 } 'wings' { 50 } 'fall' { 99 } default { Get-Random -Maximum 100 } }
         $script:ThrowForce = ''
-        if ($h -gt 250 -and $r -lt 35) {
+        if ($h -gt 250 -and $r -lt 33) {
             $Pet.Throw = $null
             $Pet.Chute = @{ T = 0.6; X0 = $Pet.X; Wa = $wa }
             $Pet.Mode = 'chute'
             return
         }
-        $t.Phase = if ($h -gt 90 -and $r -lt 80) { 'wings' } else { 'fall' }
+        $t.Phase = if ($h -gt 90 -and $r -lt 67) { 'wings' } else { 'fall' }
         if ($t.Phase -eq 'wings') { Set-Facing $t.Vx }
     }
     Set-Frame 'stand'
@@ -5078,7 +5081,7 @@ $AnimCatalog = [ordered]@{
     react = @('react:sneeze', 'react:hiccup', 'react:yawn', 'react:startle', 'react:wave', 'react:highfive', 'react:stretch', 'react:sigh', 'react:lookup')
     work = @('act:laptop', 'act:hammer', 'act:spiral', 'act:energy', 'act:debug', 'act:chart', 'act:blocks', 'act:phone', 'act:notepad', 'act:rubik', 'act:papers', 'act:science', 'act:nervous', 'act:think', 'act:idea', 'act:music', 'act:coffee', 'act:pizza', 'act:magic', 'act:lunch', 'act:trophy', 'act:party')
     free = @('act:cook', 'act:read', 'act:news', 'act:detective', 'act:shades', 'act:hat', 'act:game', 'act:ball', 'act:plant', 'act:paint', 'act:artist', 'act:exercise', 'act:jumprope', 'act:dance', 'act:rain', 'act:kite', 'act:gentleman', 'act:space', 'act:guitar', 'act:drums', 'act:trumpet', 'act:fish', 'act:bubbles', 'act:icecream', 'act:juggle', 'act:camera', 'act:umbrella', 'act:cold', 'act:sunbathe', 'act:meditate', 'act:balloon', 'act:tea', 'act:chess', 'act:gum')
-    xmas = @('act:xmastree', 'act:cocoa', 'act:present', 'act:snowball', 'act:gingerbread', 'toy:snow', 'toy:gift')
+    xmas = @('act:xmastree', 'act:cocoa', 'act:present', 'act:snowball', 'act:gingerbread', 'toy:snow', 'toy:gift', 'toy:snowman')
     toys = @('toy:ball', 'toy:cat', 'toy:dog')
     scene = @('scene:idea', 'scene:error', 'scene:stretch', 'scene:dual', 'scene:wok', 'scene:pancake', 'scene:soup', 'scene:pancake-bad', 'scene:relax', 'scene:buzz', 'scene:hot', 'scene:ballad', 'scene:rock', 'scene:snap', 'scene:eureka', 'scene:boom')
     window = @('perch:perch', 'perch:climb', 'spotcorner', 'perch:hang', 'peek')
@@ -5115,6 +5118,9 @@ $ToySprites = @{
     flat = New-Sprite @('..E.W.E..', '.EWWWWWE.', 'EEWWWWWEE')
     fetch1 = New-Sprite @('.RRR.', 'RWRRR', 'RRRRR', 'CRRRC', '.CCC.')
     fetch2 = New-Sprite @('.RRR.', 'RRRWR', 'RRRRR', 'CRRRC', '.CCC.')
+    snowman1 = New-Sprite @('...EEEEE...', '..EWWWWWE..', '.EWWWWWWWE.', '.EWWWWWWWE.', '.EWWWWWWWE.', '..EEEEEEE..')
+    snowman2 = New-Sprite @('....EEE....', '...EWWWE...', '..EWWWWWE..', '..EWWWWWE..', '...EWWWE...', '....EEE....', '...EWWWE...', '..EWWWWWE..', '.EWWWWWWWE.', '.EWWWWWWWE.', '.EWWWWWWWE.', '..EEEEEEE..')
+    snowman3 = New-Sprite @('....KKK....', '...KKKKK...', '....EWE....', '...EKWKE...', '...EWWWQQ..', '....EWE....', '...RRRRR...', 'M..EWWWE..M', '.M.EWKWE.M.', '..MEWWWEM..', '...EWKWE...', '....EEE....', '...EWWWE...', '..EWWWWWE..', '.EWWWWWWWE.', '.EWWWWWWWE.', '.EWWWWWWWE.', '..EEEEEEE..')
 }
 
 function New-ToyWindow([bool]$Hit) {
@@ -5141,6 +5147,9 @@ $FetchWin = New-ToyWindow $true
 $script:Fetch = $null
 $BuddyWin = New-ToyWindow $true
 $script:Buddy = $null
+$SnowmanWin = New-ToyWindow $true
+$script:Snowman = $null
+$script:SnowmanDay = [DateTime]::MinValue
 $BuddySprites = @{}
 $BuddyRows = @{
     catWalkA = @('.......G.G', 'W......GGG', 'G......KWK', '.GGGGGGGWW', '.GGGGGGGG.', '.G.G..G.G.')
@@ -5181,6 +5190,7 @@ function Move-ToyWindow($W, [double]$X, [double]$Y) {
 
 function New-Toy([string]$Kind) {
     if ($Kind -in 'cat', 'dog') { Start-Buddy $Kind; return }
+    if ($Kind -eq 'snowman') { New-Snowman ($Pet.X + $Pet.Dir * 30 * $Scale); return }
     if ($Kind -eq 'ball') { New-FetchBall; return }
     $wa = Get-WorkArea $Pet.X ($Pet.Y - 10)
     $side = if ($Pet.X - $wa.Left -gt $wa.Right - $Pet.X) { -1 } else { 1 }
@@ -5212,7 +5222,11 @@ function Test-SpawnToy {
 function Start-SnowGrab {
     if (-not $script:Pile -or ($script:Toy -and $script:Toy.Kind -eq 'gift')) { return }
     $script:Pile.Until = [DateTime]::Now.AddMinutes(5)
-    if (-not $script:Pile.Engaged) { $script:Pile.Engaged = $true; $script:Pile.NextThrow = [DateTime]::Now.AddSeconds((Get-Random -Minimum 8 -Maximum 15)) }
+    if (-not $script:Pile.Engaged) {
+        $script:Pile.Engaged = $true
+        $script:Pile.NextThrow = [DateTime]::Now.AddSeconds((Get-Random -Minimum 8 -Maximum 15))
+        $script:Pile.SnowmanAt = if ((Get-Random -Maximum 100) -lt 50) { [DateTime]::Now.AddSeconds((Get-Random -Minimum 20 -Maximum 60)) } else { [DateTime]::MaxValue }
+    }
     $m = Get-MousePosition
     Set-ToyLook $ToyWin 'ball'
     $script:Toy = @{ Kind = 'ball'; X = $m.X; Y = $m.Y; Vx = 0.0; Vy = 0.0; Phase = 'drag'; T = 0.0; LastM = $null }
@@ -5355,6 +5369,13 @@ function Step-Toys([double]$Dt) {
     $now = [DateTime]::Now
     if ($script:Fetch) { Step-Fetch $Dt }
     if ($script:Buddy) { Step-Buddy $Dt }
+    if ($script:Snowman) { Step-Snowman }
+    elseif ($script:Pile -and $script:Pile.Engaged -and $script:Pile.SnowmanAt -and $now -ge $script:Pile.SnowmanAt -and $script:SnowmanDay -ne $now.Date -and (Test-PetFree) -and -not (Test-FetchRun)) {
+        $script:SnowmanDay = $now.Date
+        $px = $PileWin.Left + $PileWin.Content.Width / 2
+        $side = if ($Pet.X -lt $px) { -1 } else { 1 }
+        New-Snowman ($px + $side * 26 * $Scale)
+    }
     if ($script:Pile -and $now -gt $script:Pile.Until -and -not $script:Toy) { $PileWin.Hide(); $script:Pile = $null }
     if ($script:GiftPending -and $Pet.Mode -in 'idle', 'dock' -and -not $Pet.Hop) { $script:GiftPending = $false; Open-Gift }
     if ($script:GiftNext -and $now -ge $script:GiftNext.At) { Open-GiftItem }
@@ -5406,6 +5427,7 @@ function Remove-Toy([string]$Kind) {
         'gift' { if ($script:Toy -and $script:Toy.Kind -eq 'gift') { $ToyWin.Hide(); $script:Toy = $null } }
         'fetch' { $FetchWin.Hide(); $script:Fetch = $null }
         'buddy' { $b = $script:Buddy; if ($b -and $b.Phase -ne 'leave') { Start-BuddyLeave 3.0 } else { $BuddyWin.Hide(); $script:Buddy = $null } }
+        'snowman' { $SnowmanWin.Hide(); if ($script:Snowman -and $script:Snowman.Working -and (Test-React 'build')) { $Pet.ReactUntil = [DateTime]::Now }; $script:Snowman = $null }
     }
 }
 
@@ -5630,6 +5652,61 @@ function Step-Buddy([double]$Dt) {
     if ($b.Phase -ne 'sit') { $script:FastUntil = $Clock.Elapsed.TotalSeconds + 0.3 }
 }
 
+function New-Snowman([double]$X) {
+    $wa = Get-WorkArea $X ($Pet.Y - 10)
+    $X = [Math]::Min($wa.Right - 30 * $Scale, [Math]::Max($wa.Left + 30 * $Scale, $X))
+    $SnowmanWin.Hide()
+    $script:Snowman = @{ X = $X; Floor = $wa.Bottom; Stage = 0; Working = $false; Until = [DateTime]::Today.AddDays(1) }
+}
+
+function Set-SnowmanLook {
+    $s = $script:Snowman
+    Set-ToyLook $SnowmanWin "snowman$($s.Stage)"
+    $SnowmanWin.Left = [Math]::Round($s.X - $SnowmanWin.Content.Width / 2)
+    $SnowmanWin.Top = [Math]::Round($s.Floor - $SnowmanWin.Content.Height)
+    if (-not $SnowmanWin.IsVisible) { $SnowmanWin.Show() }
+}
+
+function Step-Snowman {
+    $s = $script:Snowman
+    $now = [DateTime]::Now
+    if ($now -ge $s.Until) { Remove-Toy 'snowman'; return }
+    if ($s.Stage -ge 3) { return }
+    $side = if ($Pet.X -lt $s.X) { -1 } else { 1 }
+    $spot = $s.X + $side * 12 * $Scale
+    if ($s.Working) {
+        if ($Pet.Mode -ne 'idle' -or $Pet.Hop -or -not (Test-React 'build')) {
+            $s.Working = $false
+            if ($now -lt $s.WorkUntil) { return }
+            if ($Pet.Mode -ne 'idle' -or $Pet.Hop) { return }
+            $s.Stage++
+            Set-SnowmanLook
+            Add-Burst 'snow' $s.X ($s.Floor - 6 * $Scale)
+            if ($s.Stage -ge 3) {
+                Start-React 'fetchjoy' 1.8
+                $Pet.Timer = [Math]::Max($Pet.Timer, 3.0)
+                Add-Burst 'hearts' $Pet.X ($Pet.Y - 12 * $Scale)
+                Add-Happy 5
+                return
+            }
+        } else { return }
+    }
+    if (-not (Test-PetFree) -or (Test-FetchRun) -or [Math]::Abs($Pet.Y - $s.Floor) -gt 4) { return }
+    if ([Math]::Abs($Pet.X - $spot) -gt 6) {
+        if ($Pet.Mode -ne 'walk' -or [Math]::Abs($Pet.TargetX - $spot) -gt 2) { $Pet.Activity = ''; $Pet.Mode = 'walk'; $Pet.Move = ''; $Pet.MoveStartX = $Pet.X; $Pet.TargetX = $spot }
+        return
+    }
+    if ($Pet.Mode -ne 'idle') { return }
+    $Pet.Activity = ''
+    Set-Facing ($s.X - $Pet.X)
+    Start-React 'build' 2.4
+    $Pet.Timer = [Math]::Max($Pet.Timer, 3.5)
+    $Pet.NextActivity = $now.AddSeconds(20)
+    $Pet.LastActivity = $now
+    $s.Working = $true
+    $s.WorkUntil = $now.AddSeconds(2.3)
+}
+
 function Step-Fetch([double]$Dt) {
     $f = $script:Fetch
     $f.T += $Dt
@@ -5704,6 +5781,7 @@ $FetchWin.Content.Add_MouseLeftButtonDown({
 $FetchWin.Content.Add_MouseRightButtonUp({ param($sender, $e) $e.Handled = $true; if ($script:Fetch) { Show-ToyMenu $sender 'fetch' } })
 $BuddyWin.Content.Add_MouseLeftButtonDown({ $b = $script:Buddy; if ($b -and $b.Phase -in 'sit', 'walk') { Invoke-BuddyHappy } })
 $BuddyWin.Content.Add_MouseRightButtonUp({ param($sender, $e) $e.Handled = $true; if ($script:Buddy) { Show-ToyMenu $sender 'buddy' } })
+$SnowmanWin.Content.Add_MouseRightButtonUp({ param($sender, $e) $e.Handled = $true; if ($script:Snowman) { Show-ToyMenu $sender 'snowman' } })
 
 $UpdateCheckFile = Join-Path $Base 'update-check.ps1'
 if (Test-Path -LiteralPath $UpdateCheckFile) { . $UpdateCheckFile }
@@ -5719,7 +5797,7 @@ function Save-SceneShot {
     [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($dv, 'NearestNeighbor')
     $dc = $dv.RenderOpen()
     $dc.DrawRectangle((New-Brush '#5A5A66'), $null, (New-Object System.Windows.Rect(0, 0, $w, $h)))
-    foreach ($win in @($WebWindow, $Window, $PileWin, $ToyWin, $BackWin, $FetchWin, $BuddyWin)) {
+    foreach ($win in @($WebWindow, $Window, $PileWin, $SnowmanWin, $ToyWin, $BackWin, $FetchWin, $BuddyWin)) {
         if ($win.ActualWidth -le 0 -or ($win -ne $Window -and -not $win.IsVisible -and -not $Pet.FullScreen)) { continue }
         $cw = $win.Content.ActualWidth
         $ch = $win.Content.ActualHeight
