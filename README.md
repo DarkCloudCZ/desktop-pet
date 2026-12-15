@@ -67,11 +67,17 @@ Each session is a dot above the pet's head.
 - **Resting spots**: every few minutes it may pick a hammock, a swing, a hammock strung across a corner, or a small shelf on the screen edge. Each can hang from the top edge of the active window or from the monitor edge. Clicking it while it rests makes it stay longer.
 - **Windows**: it stands on the top edge of the active window, climbs its side, sits on its corner with legs dangling, hangs on a thread from maximized windows, peeks over the top edge, and sometimes builds a rope bridge to a neighbouring window.
 - **Rare spots**: a rocking chair with a reading lamp and a small tent.
-- **Rarities**: one shared pool, first one after 10 to 30 minutes. A UFO abduction, a ninja, a teleport, a dragon flying by, a meteor shower, a rainbow, costumes, a cat or dog that stays for a few minutes, walks around near the pet and gets petted now and then, seasonal ones (Halloween, Santa, your birthday) and more. Right click > Animations > Rarity collection shows what you've found and lets you replay it.
+- **Rarities**: one shared pool, first one after 10 to 30 minutes. A UFO abduction, a ninja, a teleport, a dragon flying by (sometimes the pet hops on and rides it), a meteor shower, a rainbow, costumes, a cat or dog that stays for a few minutes, walks around near the pet and gets petted now and then, seasonal ones (Halloween, Santa, your birthday) and more. Right click > Animations > Rarity collection shows what you've found and lets you replay it.
 - **Winter**: in December the pet decorates a tree, drinks cocoa, wraps presents and eats gingerbread. Now and then a snow pile appears: drag a snowball out of it and throw it at the pet, which throws back at your cursor. Once you've thrown, it sometimes builds a snowman next to the pile that stays until midnight (right click it > Tidy up to remove it). Sometimes a gift drops from the sky; give it to the pet (or let it find it) to see what's inside. Everything it unwraps, including a rare magic wand and crown, goes into Right click > Animations > Gift collection. Pile, gift and snowman are also in Right click > Animations > Christmas.
 - **Moods**: hearts in the summary. Petting, high fives and finished tasks make it happier. Shaking it, angering it or ignoring it for a long time makes it sad.
 
 It hides during fullscreen apps, has a one hour do not disturb mode, and quits by itself 10 minutes after the last session ends.
+
+## Developer mode
+
+Right click > System > Developer mode. Hovering a session dot then also shows how full the context is, tokens used (input, output, cache), the number of tool calls and the most used tools, the model, how long the current turn runs and the last tool. The dot's ring turns yellow at 50 % context and red at 80 %, and at 80 % the pet raises a sign once.
+
+The numbers come from the session transcript, read by the hook only while developer mode is on. Claude Code's own context percentage is not passed to hooks, so by default the pet estimates the window. If your status line script writes the `context_window` object it receives to `~/.claude/desktop-pet/ctx/<session_id>.json`, the pet uses Claude Code's exact percentage instead.
 
 ## Updates and privacy
 

@@ -4121,9 +4121,28 @@ function Start-Sky([string]$Kind) {
     switch ($Kind) {
         'dragon' {
             $sky.Dir = if ((Get-Random -Maximum 2) -eq 0) { 1 } else { -1 }
+            $ride = $script:DragonRide -or ((Get-Random -Maximum 100) -lt 30)
+            $script:DragonRide = $false
+            $px = $Pet.X - $wa.Left
+            if ($ride -and $Pet.Mode -in 'idle', 'walk' -and (Test-OnFloor) -and $px -gt 120 -and $px -lt $w - 120) {
+                $sky.Dir = if ($px -lt $w / 2) { 1 } else { -1 }
+                $sky.Ride = 'wait'
+                $Pet.Mode = 'idle'
+                $Pet.Move = ''
+                $Pet.Activity = ''
+                $Pet.Timer = 30.0
+                $Pet.NextActivity = [DateTime]::Now.AddSeconds(30)
+            }
+            $sky.Speed = if ($sky.Ride) { 260.0 } else { 380.0 }
             $sky.StartX = if ($sky.Dir -gt 0) { -100.0 } else { $w + 100.0 }
             $sky.Y0 = ($wa.Bottom - $wa.Top) * 0.25
-            $sky.Dur = ($w + 200) / 380.0
+            $sky.Dur = ($w + 200) / $sky.Speed
+            if ($sky.Ride) {
+                $sky.Tp = ($px - $sky.StartX) / ($sky.Dir * $sky.Speed)
+                $dx = $sky.Dir * [Math]::Min(1200, $(if ($sky.Dir -gt 0) { $w - 140 - $px } else { $px - 140 }))
+                $sky.Td = ($px + $dx - $sky.StartX) / ($sky.Dir * $sky.Speed)
+                $sky.Low = ($wa.Bottom - $wa.Top) - 22 * $Scale / 3
+            }
             $uiFlyer.RenderTransform.ScaleX = $sky.Dir
             $uiFlyer.Source = $DragonA
             $uiFlyer.Visibility = 'Visible'
@@ -4184,6 +4203,39 @@ function Start-Sky([string]$Kind) {
     Start-React 'lookup' ([Math]::Min(6.0, $sky.Dur))
 }
 
+function Step-DragonRide($S, [double]$X, [double]$Y) {
+    switch ($S.Ride) {
+        'wait' {
+            if ($S.T -lt $S.Tp) { return }
+            if ($Pet.Mode -in 'idle', 'walk' -and (Test-OnFloor) -and [Math]::Abs($Pet.X - $X) -lt 60) {
+                Clear-Climb
+                $Pet.Hop = $null
+                $Pet.Activity = ''
+                $Pet.Mode = 'ride'
+                $S.Ride = 'ride'
+                Add-Burst 'dust' $Pet.X $Pet.Y
+            } else { $S.Ride = 'skip' }
+        }
+        'ride' {
+            if ($Pet.Mode -ne 'ride') { $S.Ride = 'skip'; return }
+            $Pet.X = $X - $S.Dir * 8
+            $Pet.Y = $Y + 7 * $Scale
+            $Pet.Offset = 0.0
+            Set-Facing $S.Dir
+            Set-Frame 'happy'
+            if ($S.T -ge $S.Td) {
+                $S.Ride = 'done'
+                $Pet.Y = (Get-WorkArea $Pet.X ($Pet.Y - 10)).Bottom
+                $Pet.Mode = 'idle'
+                $Pet.Timer = 2.0
+                $Pet.NextActivity = [DateTime]::Now.AddSeconds(20)
+                Add-Burst 'dust' $Pet.X $Pet.Y
+                Start-React 'highfive' 1.5
+            }
+        }
+    }
+}
+
 function Step-Sky([double]$Dt) {
     $s = $Pet.Sky
     if (-not $s) { return }
@@ -4191,8 +4243,14 @@ function Step-Sky([double]$Dt) {
     $wa = $s.Wa
     switch ($s.Kind) {
         'dragon' {
-            $x = $s.StartX + $s.Dir * 380 * $s.T
+            $x = $s.StartX + $s.Dir * $s.Speed * $s.T
             $y = $s.Y0 + [Math]::Sin($s.T * 2.5) * 25
+            if ($s.Ride) {
+                $near = [Math]::Max(0.0, 1 - [Math]::Min([Math]::Abs($s.T - $s.Tp), [Math]::Abs($s.T - $s.Td)) / 1.2)
+                $near = $near * $near * (3 - 2 * $near)
+                $y = $y * (1 - $near) + $s.Low * $near
+                Step-DragonRide $s ($x + $wa.Left) ($y + $wa.Top)
+            }
             [System.Windows.Controls.Canvas]::SetLeft($uiFlyer, $x - $uiFlyer.Width / 2)
             [System.Windows.Controls.Canvas]::SetTop($uiFlyer, $y)
             $uiFlyer.Source = if ([int]([Math]::Floor($s.T / 0.2)) % 2) { $DragonB } else { $DragonA }
@@ -4402,6 +4460,7 @@ function Step-Pet([double]$Dt) {
     if ($Pet.Mode -eq 'zip') { Step-Zip $Dt; return }
     if ($Pet.Mode -eq 'bungee') { Step-Bungee $Dt; return }
     if ($Pet.Mode -eq 'chute') { Step-Chute $Dt; return }
+    if ($Pet.Mode -eq 'ride') { return }
     if ($Pet.Mode -eq 'return' -and $Pet.Docked) { Start-Dock $true; return }
     $autoHide = [double]$Config.autoHideMinutes
     if ($autoHide -gt 0 -and $Pet.Mode -in 'idle', 'walk' -and -not (Test-Hover) -and
@@ -5064,6 +5123,7 @@ function Invoke-PetCommand([string]$what) {
     elseif ($what -eq 'groupdone') { Add-Burst 'confetti' $Pet.X ($Pet.Y - 9 * $Scale); Add-Burst 'confetti' ($Pet.X - 9 * $Scale) ($Pet.Y - 12 * $Scale); Add-Burst 'confetti' ($Pet.X + 9 * $Scale) ($Pet.Y - 12 * $Scale); Add-Burst 'stars' $Pet.X ($Pet.Y - 14 * $Scale); Start-Squash 0.22 0.3 }
     elseif ($what -eq 'scenedone') { if ($Pet.Scene -and $Pet.Scene.Act -eq 'laptop') { Set-SceneTail @('ok', 'close') @(2.4, 0.9) } }
     elseif ($what -like 'toy:*') { New-Toy $what.Substring(4) }
+    elseif ($what -eq 'dragonride') { $script:DragonRide = $true; [void](Start-Rare 'dragon') }
     elseif ($what -eq 'toyback') { Start-ThrowBack }
     elseif ($what -like 'tidy:*') { Remove-Toy $what.Substring(5) }
     elseif ($what -like 'gift:*') { Invoke-GiftItem $what.Substring(5) }
@@ -5091,7 +5151,7 @@ $AnimCatalog = [ordered]@{
     window = @('perch:perch', 'perch:climb', 'spotcorner', 'perch:hang', 'peek')
     rest = @('rest:hammock', 'rest:swing', 'rest:net', 'rest:shelf')
     spot = @('spotchair', 'spottent')
-    fx = @('burst:confetti', 'burst:hearts', 'burst:stars', 'groupdone', 'fireworks')
+    fx = @('dragonride', 'burst:confetti', 'burst:hearts', 'burst:stars', 'groupdone', 'fireworks')
 }
 
 function Request-Animation([string]$Cmd) {
