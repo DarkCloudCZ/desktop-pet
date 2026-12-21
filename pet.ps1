@@ -374,7 +374,7 @@ $BoxLayers = @{
     pumpkin = @(@(1, 21, 'V'), @(2, 19, '.QQQ.'), @(3, 19, 'QKQKQ'), @(4, 19, 'QQQQQ'), @(5, 19, 'QKKKQ'), @(6, 20, 'QQQ'))
     santa = @(@(-4, 15, 'W'), @(-3, 13, 'RR'), @(-2, 10, 'RRRRR'), @(-1, 8, 'WWWWWWWW'), @(3, 8, 'A'), @(3, 15, 'A'), @(3, 10, 'WWWW'),
         @(4, 8, 'WWWWWWWW'), @(5, 8, 'WWWWWWWW'), @(6, 9, 'WWWWWW'), @(7, 10, 'WWWW'), @(8, 11, 'WW'))
-    sack = @(@(-1, 1, 'VQV'), @(0, 1, 'VQV'), @(1, 1, 'RRR'), @(2, 0, 'XXXXX'), @(3, 0, 'XXXXX'), @(4, 0, 'XXXXX'), @(5, 1, 'XXX'))
+    sack = @(@(0, 1, 'Y.Y'), @(1, 2, 'Y'), @(2, 0, 'RRYRR'), @(3, 0, 'YYYYY'), @(4, 0, 'RRYRR'), @(5, 0, 'RRYRR'))
     cake = @(@(0, 20, 'Y.Y'), @(1, 20, 'W.W'), @(2, 19, 'HHHHH'), @(3, 19, 'WWWWW'), @(4, 19, 'HHHHH'), @(5, 19, 'WWWWW'))
     catA = @(@(3, 0, 'G.G'), @(4, 0, 'YGY.G'), @(5, 0, 'GGG.G'), @(6, 0, 'GGGGG'), @(7, 0, 'GGGG.'))
     catB = @(@(3, 0, 'G.G'), @(4, 0, 'KGK'), @(5, 0, 'GGG'), @(6, 0, 'GGGGG'), @(7, 0, 'GGGGG'), @(7, 5, 'G'))
@@ -1341,7 +1341,7 @@ function Get-BoxLook([string]$Name) {
         'knight' { $pose = 'hold'; $layers.Add('knight'); $layers.Add('sword'); $layers.Add('shield') }
         'robot' { $eyes = 'wide'; $layers.Add('robot'); $layers.Add('antenna') }
         'halloween' { $pose = 'hold'; $eyes = 'happy'; $layers.Add('vampire'); $layers.Add('pumpkin') }
-        'santa' { $layers.Add('santa'); $layers.Add('sack'); $layers.Add($(if ($alt) { 'snowA' } else { 'snowB' })) }
+        'santa' { $layers.Add('santa'); $layers.Add($(if ($alt) { 'snowA' } else { 'snowB' })); $layers.Add('sack') }
         'birthday' {
             $pose = 'hold'
             $eyes = 'happy'
