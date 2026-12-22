@@ -103,6 +103,8 @@
   "animsec.rest": "Rest",
   "animsec.spot": "Rare spots",
   "animsec.fx": "Effects",
+  "animsec.rare": "Rarities",
+  "menu.animAuto": "Starts on its own",
   "anim.move:": "Walk",
   "anim.move:sprint": "Run",
   "anim.move:hop": "Hop",
