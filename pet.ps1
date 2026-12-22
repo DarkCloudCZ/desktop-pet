@@ -42,6 +42,7 @@ $Config = [ordered]@{
     language = 'en'
     checkUpdates = $true
     devMode = $false
+    hiddenAnimations = @()
 }
 function Save-Config {
     try { $Config | ConvertTo-Json | Set-Content -LiteralPath $ConfigFile -Encoding UTF8 } catch { Write-Log "config save: $_" }
@@ -532,6 +533,12 @@ $BoxLayers.beerB = @(@(0, 19, 'WWWW'), @(1, 19, 'QYQQ'), @(2, 19, 'QQQYS'), @(3,
 $BoxLayers.beerSip = @(@(-1, 17, 'WW'), @(0, 17, 'QQQQ'), @(1, 17, 'QQQQS'), @(2, 17, 'QQQQS'), @(3, 17, 'QQQQ'))
 $BoxLayers.beerEmpty = @(@(1, 19, 'SEES'), @(2, 19, 'SEESS'), @(3, 19, 'SEESS'), @(4, 19, 'SSSS'))
 $BoxLayers.foam = @(, @(4, 10, 'WWWW'))
+$BoxLayers.slot = @(@(-5, 20, 'S'), @(-4, 17, 'QQQQQQQ'), @(-3, 17, 'RRRRRRR'), @(-2, 17, 'RWSWSWR'), @(-1, 17, 'QWSWSWQ'), @(0, 17, 'RWSWSWR'), @(1, 17, 'RRRRRRR'), @(2, 17, 'RRQQQRR'), @(3, 17, 'RRRRRRR'), @(4, 17, 'RNNNNNR'), @(5, 17, 'RNNNNNR'), @(6, 17, 'RRRRRRR'), @(7, 17, 'CCCCCCC'))
+$BoxLayers.slotWin = @(@(-6, 20, 'Y'), @(-5, 19, 'YQY'))
+$BoxLayers.leverUp = @(@(0, 16, 'Y'), @(1, 16, 'S'), @(2, 16, 'S'))
+$BoxLayers.leverDown = @(@(2, 16, 'S'), @(3, 16, 'S'), @(4, 16, 'Y'))
+# Reel $i with strip symbol $o on the middle row (the payline); the symbol before it sits above, so counting $o down scrolls the reel downwards.
+foreach ($i in 0..2) { foreach ($o in 0..4) { $BoxLayers["reel$i$o"] = @(@(-2, (18 + 2 * $i), [string]'VZJAY'[($o + 4) % 5]), @(-1, (18 + 2 * $i), [string]'VZJAY'[$o]), @(0, (18 + 2 * $i), [string]'VZJAY'[($o + 1) % 5])) } }
 $BoxLayers.gasBig = @(@(2, 2, 'VV'), @(3, 1, 'VVVV.V'), @(4, 0, 'VVFVVVV'), @(5, 0, 'VVVVFVV'), @(6, 1, 'VFVVV'), @(7, 2, 'VVV'))
 $BoxLayers.gasSmall = @(@(4, 2, 'V'), @(5, 1, 'VVV'), @(6, 0, 'VFVV'), @(7, 1, 'VV'))
 $BoxLayers.fingerR = @(@(-6, 20, 'O'), @(-5, 20, 'O'), @(-4, 20, 'O'), @(-3, 18, 'OOOOO'), @(-2, 18, 'ODODO'), @(-1, 18, 'OOOOO'), @(0, 19, 'OOO'), @(1, 19, 'O'), @(-6, 20, 'D'))
@@ -627,7 +634,7 @@ function Test-AnyWorking {
 function Select-Move([double]$Distance) {
     $tier = Get-Random -Maximum 100
     if ($tier -lt 45) { return '' }
-    if ($tier -lt 65) { return $(if ($Distance -gt 150) { 'sprint' } else { '' }) }
+    if ($tier -lt 65) { return $(if ($Distance -gt 150 -and 'move:sprint' -notin @($Config.hiddenAnimations)) { 'sprint' } else { '' }) }
     $short = $Distance -le 220
     $long = $Distance -gt 380
     $options = if ($tier -lt 90) {
@@ -635,6 +642,8 @@ function Select-Move([double]$Distance) {
         } else {
             if ($short) { @('roll', 'crawl', 'pogo') } elseif ($long) { @('jet', 'bike', 'rc', 'float') } else { @('pogo', 'rc', 'roll', 'float') }
         }
+    $options = @($options | Where-Object { "move:$_" -notin @($Config.hiddenAnimations) })
+    if (-not $options.Count) { return '' }
     $options[(Get-Random -Maximum $options.Count)]
 }
 
@@ -707,11 +716,14 @@ function Start-Activity {
         if ($h -ge 6 -and $h -lt 10) { $pool.AddRange([string[]]@('coffee', 'coffee', 'tea')) }
         if ($h -ge 11.5 -and $h -lt 13.5) { $pool.AddRange([string[]]@('lunch', 'lunch', 'lunch')) }
         if ($Pet.Mode -eq 'dock') { $pool = @($pool | Where-Object { $_ -notin 'dance', 'jumprope' }) }
+        $hidden = @($Config.hiddenAnimations)
+        $pool = @($pool | Where-Object { "act:$_" -notin $hidden })
+        if (-not $pool.Count) { $Pet.NextActivity = $now.AddSeconds(60); return }
         if (-not $Pet.RecentActivities) { $Pet.RecentActivities = New-Object 'System.Collections.Generic.List[string]' }
         $fresh = @($pool | Where-Object { -not $Pet.RecentActivities.Contains($_) })
         if ($fresh.Count) { $pool = $fresh }
         if ((Get-Random -Maximum 6) -eq 0) {
-            $naughty = @($AnimCatalog.naughty | ForEach-Object { $_.Substring(4) } | Where-Object { -not $Pet.RecentActivities.Contains($_) })
+            $naughty = @($AnimCatalog.naughty | Where-Object { $_ -notin $hidden } | ForEach-Object { $_.Substring(4) } | Where-Object { -not $Pet.RecentActivities.Contains($_) })
             if ($naughty.Count) { $pool = $naughty }
         }
         $Pet.Activity = $pool[(Get-Random -Maximum $pool.Count)]
@@ -978,6 +990,17 @@ function Step-ActivityBits {
             if ($p -ge 0.1 -and $p -lt 0.4) { Add-Drip 'c2' 17.5 10 }
             elseif ($p -ge 0.5 -and (Get-Random -Maximum 3) -eq 0) { Add-Puff 'pxE' 12 4 10 20 1.0 }
         }
+        'slots' {
+            $script:ActBitNext = $t + 0.12
+            $sec = Get-ActivitySeconds
+            $n = [int][Math]::Floor($sec / 6.5)
+            $c = $sec % 6.5
+            if ($c -ge 0.5 -and $c -lt 0.9 -and $script:NaughtyMark -ne "pull$n") { $script:NaughtyMark = "pull$n"; Start-Squash 0.12 0.2 }
+            if ($n % 3 -eq 2 -and $c -ge 3.4) {
+                if ($script:NaughtyMark -ne "slots$n") { $script:NaughtyMark = "slots$n"; Start-Squash 0.2 0.3; $h = Get-SpritePoint 20 2; Add-Burst 'stars' $h.X $h.Y }
+                Add-Drip 'c2' 20 12
+            }
+        }
         'fart' {
             $script:ActBitNext = $t + 0.15
             $sec = Get-ActivitySeconds
@@ -1087,7 +1110,8 @@ function Start-Rare([string]$Name) {
 function Test-StartRandomRare {
     if (-not $Pet.NextRare) { Set-RareCooldown }
     if ([DateTime]::Now -lt $Pet.NextRare -or (Get-Random -Maximum 100) -ge 4) { return $false }
-    $pool = @($RareInfo.Keys | Where-Object { Test-RareAvailable $_ })
+    $pool = @($RareInfo.Keys | Where-Object { (Test-RareAvailable $_) -and $_ -notin @($Config.hiddenAnimations) })
+    if (-not $pool.Count) { return $false }
     $unseen = @($pool | Where-Object { -not $script:RareSeen[$_] })
     if ($unseen.Count -and (Get-Random -Maximum 2)) { $pool = $unseen }
     $name = $pool[(Get-Random -Maximum $pool.Count)]
@@ -1584,6 +1608,28 @@ function Get-BoxLook([string]$Name) {
                 $eyes = 'drunk'
                 $layers.Add('beerEmpty'); $layers.Add('blush')
                 if (((Get-ActivitySeconds) % 3) -lt 0.35) { $eyes = 'wide'; $layers.Add('hic') }
+            }
+        }
+        'slots' {
+            # One spin is 6.5 s: pull the lever, the reels stop one by one, every third spin is a jackpot.
+            $sec = Get-ActivitySeconds
+            $c = $sec % 6.5
+            $n = [int][Math]::Floor($sec / 6.5)
+            # Payline of each spin as indexes into the reel strip VZJAY: a miss, two yellows and a pink, three yellows.
+            $results = '012', '443', '444'
+            $spin = [int][Math]::Floor($Pet.AnimT / 0.1)
+            $layers.Add('slot')
+            foreach ($i in 0..2) {
+                $o = if ($c -lt 0.9) { $results[($n + 2) % 3][$i] } elseif ($c -lt 2.2 + 0.6 * $i) { (5 - ($spin + 2 * $i) % 5) % 5 } else { $results[$n % 3][$i] }
+                $layers.Add("reel$i$o")
+            }
+            if ($c -lt 0.5) { $layers.Add('leverUp') }
+            elseif ($c -lt 0.9) { $eyes = 'squint'; $layers.Add('leverDown') }
+            else {
+                $layers.Add('leverUp')
+                if ($c -lt 3.4) { $eyes = 'wide' }
+                elseif ($n % 3 -eq 2) { $pose = if ($alt) { 'happy' } else { 'stand' }; $eyes = 'happy'; if ($alt) { $layers.Add('slotWin') } }
+                else { $eyes = 'sad' }
             }
         }
         'fart' {
@@ -3666,7 +3712,11 @@ function Get-RestWindow {
 }
 
 function Start-Rest([string]$Kind = '', [string]$Where = '') {
-    if (-not $Kind) { $Kind = @('hammock', 'swing', 'net', 'shelf')[(Get-Random -Maximum 4)] }
+    if (-not $Kind) {
+        $kinds = @('hammock', 'swing', 'net', 'shelf' | Where-Object { "rest:$_" -notin @($Config.hiddenAnimations) })
+        if (-not $kinds.Count) { return $false }
+        $Kind = $kinds[(Get-Random -Maximum $kinds.Count)]
+    }
     $w = Get-RestWindow
     if (-not $Where) { $Where = if ($w -and (Get-Random -Maximum 2) -eq 0) { 'window' } else { 'monitor' } }
     if ($Where -eq 'window' -and -not $w) { $Where = 'monitor' }
@@ -4167,6 +4217,8 @@ function Step-PerchActivity {
         } else { $pool.AddRange([string[]]$PerchActivities) }
         if (Test-AnyWorking) { $pool.AddRange([string[]]@('laptop', 'notepad', 'phone')) }
         if (Test-Evening) { $pool.AddRange([string[]]@('read', 'read', 'tea')) }
+        $hidden = @($Config.hiddenAnimations)
+        $pool = @($pool | Where-Object { "act:$_" -notin $hidden -and ($_ -ne 'poopdown' -or 'poopswing' -notin $hidden) })
         $fresh = @($pool | Where-Object { -not $Pet.RecentActivities -or -not $Pet.RecentActivities.Contains($_) })
         if ($fresh.Count) { $pool = $fresh }
         $Pet.Activity = if ($script:PerchForce) { $script:PerchForce } else { $pool[(Get-Random -Maximum $pool.Count)] }
@@ -5488,7 +5540,7 @@ $AnimCatalog = [ordered]@{
     work = @('act:laptop', 'act:hammer', 'act:spiral', 'act:energy', 'act:debug', 'act:chart', 'act:blocks', 'act:phone', 'act:notepad', 'act:rubik', 'act:papers', 'act:science', 'act:nervous', 'act:think', 'act:idea', 'act:music', 'act:coffee', 'act:pizza', 'act:magic', 'act:lunch', 'act:trophy', 'act:party')
     free = @('act:cook', 'act:read', 'act:news', 'act:detective', 'act:shades', 'act:hat', 'act:game', 'act:ball', 'act:plant', 'act:paint', 'act:artist', 'act:exercise', 'act:jumprope', 'act:dance', 'act:rain', 'act:kite', 'act:gentleman', 'act:space', 'act:guitar', 'act:drums', 'act:trumpet', 'act:fish', 'act:bubbles', 'act:icecream', 'act:juggle', 'act:camera', 'act:umbrella', 'act:cold', 'act:sunbathe', 'act:meditate', 'act:balloon', 'act:tea', 'act:chess', 'act:gum')
     xmas = @('act:xmastree', 'act:cocoa', 'act:present', 'act:snowball', 'act:gingerbread', 'toy:snow', 'toy:gift', 'toy:snowman')
-    naughty = @('act:bong', 'act:joint', 'act:weed', 'act:coke', 'act:devil', 'act:toilet', 'act:beer', 'act:fart', 'act:finger', 'act:fightclub', 'act:shrooms', 'act:puke', 'poopswing', 'pigeon')
+    naughty = @('act:bong', 'act:joint', 'act:weed', 'act:coke', 'act:devil', 'act:toilet', 'act:beer', 'act:fart', 'act:finger', 'act:fightclub', 'act:shrooms', 'act:puke', 'act:slots', 'poopswing', 'pigeon')
     toys = @('toy:ball', 'toy:cat', 'toy:dog')
     scene = @('scene:idea', 'scene:error', 'scene:stretch', 'scene:dual', 'scene:wok', 'scene:pancake', 'scene:soup', 'scene:pancake-bad', 'scene:relax', 'scene:buzz', 'scene:hot', 'scene:ballad', 'scene:rock', 'scene:snap', 'scene:eureka', 'scene:boom')
     window = @('perch:perch', 'perch:climb', 'spotcorner', 'perch:hang', 'peek')
@@ -5514,7 +5566,34 @@ function New-AnimMenu($Extra) {
         }
         New-SubMenu (Tr "animsec.$sec") @($items)
     }
-    New-SubMenu (Tr 'menu.animations') @(@($sections) + @(New-MenuSeparator) + @($Extra))
+    New-SubMenu (Tr 'menu.animations') @(@($sections) + @(New-MenuSeparator) + @($Extra) + @(New-MenuSeparator) + @(New-AnimAutoMenu))
+}
+
+# Checked = the pet may start it on its own. Unchecked ones go to hiddenAnimations and can still be started by hand.
+function New-AnimAutoMenu {
+    $toggle = {
+        $cmd = [string]$this.Tag
+        $Config.hiddenAnimations = @(@($Config.hiddenAnimations | Where-Object { $_ -ne $cmd }) + @(if (-not $this.IsChecked) { $cmd }))
+        Save-Config
+    }
+    $lists = [ordered]@{}
+    foreach ($sec in $AnimCatalog.Keys) {
+        $lists[$sec] = @($AnimCatalog[$sec] | Where-Object { $_ -match '^(act|rest):|^move:.' -or $_ -in 'toy:snow', 'toy:gift' -or $RareInfo.Contains($_) })
+    }
+    $listed = @($lists.Values | ForEach-Object { $_ })
+    $lists['rare'] = @($RareInfo.Keys | Where-Object { $script:RareSeen[$_] -and $_ -notin $listed })
+    $sections = foreach ($sec in $lists.Keys) {
+        if (-not $lists[$sec].Count) { continue }
+        $items = foreach ($cmd in $lists[$sec]) {
+            $mi = New-MenuItem (Tr $(if ($sec -eq 'rare') { "rare.$cmd" } else { "anim.$cmd" })) $toggle ($cmd -notin @($Config.hiddenAnimations))
+            $mi.IsCheckable = $true
+            $mi.StaysOpenOnClick = $true
+            $mi.Tag = $cmd
+            $mi
+        }
+        New-SubMenu (Tr "animsec.$sec") @($items)
+    }
+    New-SubMenu (Tr 'menu.animAuto') @($sections)
 }
 
 $ToySprites = @{
@@ -5623,7 +5702,8 @@ function Test-SpawnToy {
     if ($now -lt $script:NextToy -or $now.Month -ne 12) { return }
     if ($script:Toy -or $script:Pile -or $Pet.Mode -ne 'idle' -or (Test-Dnd) -or -not (Test-OnFloor)) { return }
     $script:NextToy = $now.AddMinutes((Get-Random -Minimum 25 -Maximum 60))
-    New-Toy $(if ($now -ge $script:NextGiftOk -and (Get-Random -Maximum 100) -lt 40) { 'gift' } else { 'snow' })
+    $kind = if ($now -ge $script:NextGiftOk -and (Get-Random -Maximum 100) -lt 40) { 'gift' } else { 'snow' }
+    if ("toy:$kind" -notin @($Config.hiddenAnimations)) { New-Toy $kind }
 }
 
 function Start-SnowGrab {

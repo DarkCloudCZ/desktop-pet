@@ -59,7 +59,7 @@ Each session is a dot above the pet's head.
 - **Ctrl+Alt+C**: calls it to the mouse with the summary.
 - **Fetch**: Right click > Animations > Toys and friends > Ball drops a red ball next to the pet. Drag and throw it; the pet runs after it, carries it back under your cursor and drops it there. Right click the ball to tidy it up.
 - **Cat and dog**: they also come by hand from Right click > Animations > Toys and friends. Click one to pet it yourself, right click it > Tidy up to send it home.
-- **Right click**: menu with Animations (start any animation by hand, grouped by kind, with the rarity and gift collections at the end), alert settings, look and behaviour toggles, and quit.
+- **Right click**: menu with Animations (start any animation by hand, grouped by kind, with the rarity and gift collections at the end, and Starts on its own, where you untick anything the pet should never start by itself), alert settings, look and behaviour toggles, and quit.
 
 ## What it does on its own
 
@@ -124,6 +124,7 @@ Settings live in `config.json`, created on first start. Most of them can also be
 | `effects` | `true` | shadow, particles, squash on landing, smooth turning |
 | `language` | `en` | `en`, `cs` or any `lang/<code>.json` |
 | `checkUpdates` | `true` | daily check for a new release, needs `update-check.ps1` |
+| `hiddenAnimations` | `[]` | animations the pet never starts on its own, e.g. `["act:coke", "poopswing"]`; set from Right click > Animations > Starts on its own, they still start by hand |
 
 ## Files
 
