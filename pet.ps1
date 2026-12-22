@@ -533,6 +533,12 @@ $BoxLayers.beerB = @(@(0, 19, 'WWWW'), @(1, 19, 'QYQQ'), @(2, 19, 'QQQYS'), @(3,
 $BoxLayers.beerSip = @(@(-1, 17, 'WW'), @(0, 17, 'QQQQ'), @(1, 17, 'QQQQS'), @(2, 17, 'QQQQS'), @(3, 17, 'QQQQ'))
 $BoxLayers.beerEmpty = @(@(1, 19, 'SEES'), @(2, 19, 'SEESS'), @(3, 19, 'SEESS'), @(4, 19, 'SSSS'))
 $BoxLayers.foam = @(, @(4, 10, 'WWWW'))
+$BoxLayers.slot = @(@(-5, 20, 'S'), @(-4, 17, 'QQQQQQQ'), @(-3, 17, 'RRRRRRR'), @(-2, 17, 'RWSWSWR'), @(-1, 17, 'QWSWSWQ'), @(0, 17, 'RWSWSWR'), @(1, 17, 'RRRRRRR'), @(2, 17, 'RRQQQRR'), @(3, 17, 'RRRRRRR'), @(4, 17, 'RNNNNNR'), @(5, 17, 'RNNNNNR'), @(6, 17, 'RRRRRRR'), @(7, 17, 'CCCCCCC'))
+$BoxLayers.slotWin = @(@(-6, 20, 'Y'), @(-5, 19, 'YQY'))
+$BoxLayers.leverUp = @(@(0, 16, 'Y'), @(1, 16, 'S'), @(2, 16, 'S'))
+$BoxLayers.leverDown = @(@(2, 16, 'S'), @(3, 16, 'S'), @(4, 16, 'Y'))
+# Reel $i with strip symbol $o on the middle row (the payline); the symbol before it sits above, so counting $o down scrolls the reel downwards.
+foreach ($i in 0..2) { foreach ($o in 0..4) { $BoxLayers["reel$i$o"] = @(@(-2, (18 + 2 * $i), [string]'VZJAY'[($o + 4) % 5]), @(-1, (18 + 2 * $i), [string]'VZJAY'[$o]), @(0, (18 + 2 * $i), [string]'VZJAY'[($o + 1) % 5])) } }
 $BoxLayers.gasBig = @(@(2, 2, 'VV'), @(3, 1, 'VVVV.V'), @(4, 0, 'VVFVVVV'), @(5, 0, 'VVVVFVV'), @(6, 1, 'VFVVV'), @(7, 2, 'VVV'))
 $BoxLayers.gasSmall = @(@(4, 2, 'V'), @(5, 1, 'VVV'), @(6, 0, 'VFVV'), @(7, 1, 'VV'))
 $BoxLayers.fingerR = @(@(-6, 20, 'O'), @(-5, 20, 'O'), @(-4, 20, 'O'), @(-3, 18, 'OOOOO'), @(-2, 18, 'ODODO'), @(-1, 18, 'OOOOO'), @(0, 19, 'OOO'), @(1, 19, 'O'), @(-6, 20, 'D'))
@@ -983,6 +989,17 @@ function Step-ActivityBits {
             $p = Get-ActivityProgress
             if ($p -ge 0.1 -and $p -lt 0.4) { Add-Drip 'c2' 17.5 10 }
             elseif ($p -ge 0.5 -and (Get-Random -Maximum 3) -eq 0) { Add-Puff 'pxE' 12 4 10 20 1.0 }
+        }
+        'slots' {
+            $script:ActBitNext = $t + 0.12
+            $sec = Get-ActivitySeconds
+            $n = [int][Math]::Floor($sec / 6.5)
+            $c = $sec % 6.5
+            if ($c -ge 0.5 -and $c -lt 0.9 -and $script:NaughtyMark -ne "pull$n") { $script:NaughtyMark = "pull$n"; Start-Squash 0.12 0.2 }
+            if ($n % 3 -eq 2 -and $c -ge 3.4) {
+                if ($script:NaughtyMark -ne "slots$n") { $script:NaughtyMark = "slots$n"; Start-Squash 0.2 0.3; $h = Get-SpritePoint 20 2; Add-Burst 'stars' $h.X $h.Y }
+                Add-Drip 'c2' 20 12
+            }
         }
         'fart' {
             $script:ActBitNext = $t + 0.15
@@ -1591,6 +1608,28 @@ function Get-BoxLook([string]$Name) {
                 $eyes = 'drunk'
                 $layers.Add('beerEmpty'); $layers.Add('blush')
                 if (((Get-ActivitySeconds) % 3) -lt 0.35) { $eyes = 'wide'; $layers.Add('hic') }
+            }
+        }
+        'slots' {
+            # One spin is 6.5 s: pull the lever, the reels stop one by one, every third spin is a jackpot.
+            $sec = Get-ActivitySeconds
+            $c = $sec % 6.5
+            $n = [int][Math]::Floor($sec / 6.5)
+            # Payline of each spin as indexes into the reel strip VZJAY: a miss, two yellows and a pink, three yellows.
+            $results = '012', '443', '444'
+            $spin = [int][Math]::Floor($Pet.AnimT / 0.1)
+            $layers.Add('slot')
+            foreach ($i in 0..2) {
+                $o = if ($c -lt 0.9) { $results[($n + 2) % 3][$i] } elseif ($c -lt 2.2 + 0.6 * $i) { (5 - ($spin + 2 * $i) % 5) % 5 } else { $results[$n % 3][$i] }
+                $layers.Add("reel$i$o")
+            }
+            if ($c -lt 0.5) { $layers.Add('leverUp') }
+            elseif ($c -lt 0.9) { $eyes = 'squint'; $layers.Add('leverDown') }
+            else {
+                $layers.Add('leverUp')
+                if ($c -lt 3.4) { $eyes = 'wide' }
+                elseif ($n % 3 -eq 2) { $pose = if ($alt) { 'happy' } else { 'stand' }; $eyes = 'happy'; if ($alt) { $layers.Add('slotWin') } }
+                else { $eyes = 'sad' }
             }
         }
         'fart' {
@@ -5501,7 +5540,7 @@ $AnimCatalog = [ordered]@{
     work = @('act:laptop', 'act:hammer', 'act:spiral', 'act:energy', 'act:debug', 'act:chart', 'act:blocks', 'act:phone', 'act:notepad', 'act:rubik', 'act:papers', 'act:science', 'act:nervous', 'act:think', 'act:idea', 'act:music', 'act:coffee', 'act:pizza', 'act:magic', 'act:lunch', 'act:trophy', 'act:party')
     free = @('act:cook', 'act:read', 'act:news', 'act:detective', 'act:shades', 'act:hat', 'act:game', 'act:ball', 'act:plant', 'act:paint', 'act:artist', 'act:exercise', 'act:jumprope', 'act:dance', 'act:rain', 'act:kite', 'act:gentleman', 'act:space', 'act:guitar', 'act:drums', 'act:trumpet', 'act:fish', 'act:bubbles', 'act:icecream', 'act:juggle', 'act:camera', 'act:umbrella', 'act:cold', 'act:sunbathe', 'act:meditate', 'act:balloon', 'act:tea', 'act:chess', 'act:gum')
     xmas = @('act:xmastree', 'act:cocoa', 'act:present', 'act:snowball', 'act:gingerbread', 'toy:snow', 'toy:gift', 'toy:snowman')
-    naughty = @('act:bong', 'act:joint', 'act:weed', 'act:coke', 'act:devil', 'act:toilet', 'act:beer', 'act:fart', 'act:finger', 'act:fightclub', 'act:shrooms', 'act:puke', 'poopswing', 'pigeon')
+    naughty = @('act:bong', 'act:joint', 'act:weed', 'act:coke', 'act:devil', 'act:toilet', 'act:beer', 'act:fart', 'act:finger', 'act:fightclub', 'act:shrooms', 'act:puke', 'act:slots', 'poopswing', 'pigeon')
     toys = @('toy:ball', 'toy:cat', 'toy:dog')
     scene = @('scene:idea', 'scene:error', 'scene:stretch', 'scene:dual', 'scene:wok', 'scene:pancake', 'scene:soup', 'scene:pancake-bad', 'scene:relax', 'scene:buzz', 'scene:hot', 'scene:ballad', 'scene:rock', 'scene:snap', 'scene:eureka', 'scene:boom')
     window = @('perch:perch', 'perch:climb', 'spotcorner', 'perch:hang', 'peek')
