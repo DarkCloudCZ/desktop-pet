@@ -156,7 +156,8 @@ $Palette = @{ 'O' = New-Color '#D97757'; 'D' = New-Color '#A3502F'; 'K' = New-Co
     'B' = New-Color '#3F5FB5'; 'Q' = New-Color '#E8B020'; 'R' = New-Color '#E04848'; 'G' = New-Color '#7A7A7A'
     'W' = New-Color '#FFFFFF'; 'H' = New-Color '#E5484D'; 'N' = New-Color '#2E2420'; 'M' = New-Color '#7A5238'
     'C' = New-Color '#8B2E2E'; 'U' = New-Color '#3B4FA0'; 'T' = New-Color '#6FE0D2'; 'S' = New-Color '#BDBDBD'; 'Y' = New-Color '#F5D142'; 'V' = New-Color '#5BAA4A'; 'Z' = New-Color '#1E90FF'
-    'A' = New-Color '#F48FB1'; 'E' = New-Color '#A8D8F0'; 'F' = New-Color '#4E6B3A'; 'I' = New-Color '#F7C6D9'; 'J' = New-Color '#8E5BC2'; 'X' = New-Color '#C9A46A' }
+    'A' = New-Color '#F48FB1'; 'E' = New-Color '#A8D8F0'; 'F' = New-Color '#4E6B3A'; 'I' = New-Color '#F7C6D9'; 'J' = New-Color '#8E5BC2'; 'X' = New-Color '#C9A46A'
+    '1' = New-Color '#D9E0D2'; '2' = New-Color '#9FAE9C'; '3' = New-Color '#17201C'; '4' = New-Color '#3F5449' }
 
 function New-Sprite([string[]]$Rows) {
     $sh = $Rows.Count
@@ -405,6 +406,14 @@ foreach ($c in 'T', 'V', 'J', 'E') {
     $BoxLayers["lap${c}A"] = @(@(3, 19, 'GGGGG'), @(4, 19, "G$c$c${c}G"), @(5, 19, "G${c}W${c}G"), @(6, 19, 'GGGGG'), @(7, 18, 'GGGGGG'))
     $BoxLayers["lap${c}B"] = @(@(3, 19, 'GGGGG'), @(4, 19, "G${c}W${c}G"), @(5, 19, "G$c$c${c}G"), @(6, 19, 'GGGGG'), @(7, 18, 'GGGGGG'))
 }
+$BoxLayers.explorerGear = @(@(-4, 9, 'MM..MM'), @(-3, 9, 'MMMMMM'), @(-2, 9, 'NNNNNN'), @(-1, 6, 'MMMMMMMMMMMM'), @(4, 7, 'XXXXXXXXXX'), @(5, 7, 'XXXXXXXXXX'), @(4, 14, 'MM'), @(5, 12, 'MM'), @(5, 4, 'MMM'), @(6, 4, 'MQM'))
+$BoxLayers.explorerWhip = @(@(1, 19, 'N'), @(0, 19, 'N'), @(-1, 20, 'M'), @(-2, 21, 'M'), @(-3, 21, 'M'), @(-4, 20, 'M'), @(-5, 17, 'MMM'), @(-6, 12, 'MMMMM'), @(-5, 10, 'MM'))
+$BoxLayers.explorerIdol = @(@(-3, 19, 'QQQ'), @(-2, 19, 'KQK'), @(-1, 19, 'QQQ'), @(0, 20, 'Q'), @(1, 19, 'QQQ'))
+$BoxLayers.duelGear = @(@(-3, 9, 'K..K.K'), @(-2, 7, 'KKKKKKKKKK'), @(-1, 7, 'KKKKOCKKKK'), @(0, 7, 'KSSSCOSSSK'), @(1, 8, 'SKSSSSKS'), @(2, 8, 'SKS..SKS'), @(3, 8, 'SSS..SSS'),
+    @(4, 7, 'RRQQRRQQRR'), @(5, 7, 'NNRQNNNNNN'), @(6, 7, 'NNRQNNNNNN'))
+$BoxLayers.duelBlink = @(@(1, 9, 'O'), @(1, 14, 'O'))
+$BoxLayers.duelWand = @(, @(1, 19, 'MMM'))
+$BoxLayers.duelWandUp = @(@(-2, 18, 'M'), @(-3, 19, 'M'), @(-4, 19, 'M'), @(-6, 19, 'W'), @(-5, 18, 'WYW'))
 $BoxLayers.lapShut = @(@(6, 19, 'GGGGG'), @(7, 18, 'GGGGGG'))
 $BoxLayers.lapErrA = @(@(3, 19, 'GGGGG'), @(4, 19, 'GRRRG'), @(5, 19, 'GRWRG'), @(6, 19, 'GGGGG'), @(7, 18, 'GGGGGG'))
 $BoxLayers.lapErrB = @(@(3, 19, 'GGGGG'), @(4, 19, 'GKKKG'), @(5, 19, 'GKKKG'), @(6, 19, 'GGGGG'), @(7, 18, 'GGGGGG'))
@@ -591,7 +600,7 @@ function Select-Move([double]$Distance) {
 
 $RareInfo = [ordered]@{}
 foreach ($k in 'spiderman', 'superhero', 'ufo', 'ninja', 'teleport', 'mushroom', 'cat', 'dog', 'king', 'ghost', 'melt', 'dragon', 'meteors',
-    'rainbow', 'zipline', 'bungee', 'trampoline', 'visit', 'pirate', 'knight', 'robot', 'halloween', 'santa', 'birthday') { $RareInfo[$k] = "rare.$k" }
+    'rainbow', 'zipline', 'bungee', 'trampoline', 'visit', 'pirate', 'knight', 'explorer', 'duel', 'robot', 'halloween', 'santa', 'birthday') { $RareInfo[$k] = "rare.$k" }
 $RareFile = Join-Path $Base 'rarities.json'
 $script:LastFireworks = [DateTime]::MinValue
 $script:TrampFade = 0.0
@@ -933,7 +942,7 @@ function Start-Rare([string]$Name) {
             default {
                 $Pet.Activity = $Name
                 $Pet.ActivityStart = [DateTime]::Now
-                $secs = switch ($Name) { 'teleport' { 4.5 } 'ninja' { 14 } 'mushroom' { 22 } default { 35 } }
+                $secs = switch ($Name) { 'teleport' { 4.5 } 'ninja' { 14 } 'mushroom' { 22 } 'duel' { 16 } default { 35 } }
                 $Pet.ActivityUntil = [DateTime]::Now.AddSeconds($secs)
                 $Pet.NextActivity = $Pet.ActivityUntil.AddSeconds(40)
                 $Pet.NextNinja = [DateTime]::Now.AddSeconds(2.5)
@@ -1375,6 +1384,26 @@ function Get-BoxLook([string]$Name) {
         'lunch' { $pose = 'hold'; $eyes = if ($alt) { 'happy' } else { 'open' }; $layers.Add($(if ($alt) { 'bowlA' } else { 'bowlB' })) }
         'trophy' { $pose = 'happy'; $eyes = 'happy'; $layers.Add('medal') }
         'pirate' { $layers.Add('pirate'); $layers.Add('parrot') }
+        'duel' {
+            $layers.Add('duelGear')
+            switch ($Pet.Show.Phase) {
+                'losing' { $pose = 'hold'; $layers.Add('duelWand'); $layers.Add('duelBlink'); $layers.Add('sweat') }
+                'win' { $pose = 'happy'; $layers.Add('duelWandUp'); if ($alt) { $layers.Add('duelBlink') } }
+                default { $pose = 'hold'; $layers.Add('duelWand') }
+            }
+        }
+        'explorer' {
+            $layers.Add('explorerGear')
+            $fast = [int]([Math]::Floor($Pet.AnimT / 0.1)) % 2
+            switch ($Pet.Show.Phase) {
+                'windup' { $pose = 'hold'; $layers.Add('explorerWhip') }
+                'crack' { $eyes = 'squint' }
+                'hear' { $eyes = 'wide'; $layers.Add('sweat') }
+                'run' { $pose = if ($fast) { 'walkA' } else { 'walkB' }; $eyes = 'wide'; $layers.Add('sweat'); $layers.Add($(if ($fast) { 'dustA' } else { 'dustB' })) }
+                'jump' { $pose = 'happy'; $eyes = 'wide' }
+                'cheer' { $pose = 'hold'; $eyes = 'happy'; $layers.Add('explorerIdol') }
+            }
+        }
         'knight' { $pose = 'hold'; $layers.Add('knight'); $layers.Add('sword'); $layers.Add('shield') }
         'robot' { $eyes = 'wide'; $layers.Add('robot'); $layers.Add('antenna') }
         'halloween' { $pose = 'hold'; $eyes = 'happy'; $layers.Add('vampire'); $layers.Add('pumpkin') }
@@ -1543,6 +1572,38 @@ $uiPetGrid = $Window.FindName('PetGrid')
 $uiUfo = $Window.FindName('Ufo')
 $uiBeam = $Window.FindName('Beam')
 $uiBits = $Window.FindName('Bits')
+$PropSprites = @{
+    whipA = New-Sprite @('....MMMM..........', '..MM....MM........', '.M........MMM.....', 'N............MMM..')
+    whipB = New-Sprite @('...........MMMMMMM', '.MMM...MMMM.......', 'N...MMM...........')
+    boulder = New-Sprite @('...GGGGG...', '..GSSSGGG..', '.GSSSGGGGG.', 'GSSGGGGNGGG', 'GSSGGGGGNGG', 'GSGGGGGGGGG', 'GGGNNGGGGGN', 'GGGGNGGGGGN', '.GGGGGGGNN.', '..GGGGGNN..', '...GNNNN...')
+}
+# Voldemort with 20 columns in front of him: Nagini on the ground and the beams, red up to column $m, green after it, a
+# flash where they meet.
+$wizard = @('.......1111.....', '......111111....', '.....11111112...', '.....12211222...', '.....1RR11RR2...', '.....11K1K112...', '......111112....', '......11KKK2....', 'WWW11331111233..', '...33334114333..', '.....333443333..', '.....334334333..', '....33343343333.', '...3334333343333', '..33343333334333')
+$nagini = @(@('.' * 20) * 10) + @('..........RVYV......', '............VVF.....', '.............VF.....', '............VVFVVV..', '...........VVFVVFVVV')
+$PropSprites.duelIdle = New-Sprite @(0..14 | ForEach-Object { $nagini[$_] + $wizard[$_] })
+foreach ($m in @(4..16) + 19) {
+    foreach ($j in 0, 1) {
+        $PropSprites["duel$m$j"] = New-Sprite @(foreach ($r in 0..14) {
+            (-join (0..19 | ForEach-Object {
+                if ([Math]::Abs($_ - $m) -le 1 -and $r -in 7..9) { if ($_ -eq $m -or $r -eq 8) { 'W' } else { 'Y' } }
+                elseif ($r -eq 8 + (0, 1, 0, -1)[($_ + 2 * $j) % 4]) { if ($_ -lt $m) { 'R' } else { 'V' } }
+                else { $nagini[$r][$_] }
+            })) + $wizard[$r]
+        })
+    }
+}
+$uiProp = New-Object System.Windows.Controls.Image
+$uiProp.Stretch = 'Fill'
+$uiProp.Visibility = 'Collapsed'
+[System.Windows.Media.RenderOptions]::SetBitmapScalingMode($uiProp, 'NearestNeighbor')
+$PropFlip = New-Object System.Windows.Media.ScaleTransform
+$PropRot = New-Object System.Windows.Media.RotateTransform
+$uiProp.RenderTransformOrigin = New-Object System.Windows.Point 0.5, 0.5
+$uiProp.RenderTransform = New-Object System.Windows.Media.TransformGroup
+$uiProp.RenderTransform.Children.Add($PropFlip)
+$uiProp.RenderTransform.Children.Add($PropRot)
+[void]$uiBits.Children.Add($uiProp)
 $uiShadow = $Window.FindName('Shadow')
 $uiShadow.Width = 13 * $Scale
 $uiShadow.Height = 1.5 * $Scale
@@ -2700,6 +2761,100 @@ function Step-Wander([double]$Dt, $Wa) {
     }
 }
 
+# Cracks the whip, hears a boulder, runs from it, jumps over it and shows the idol. The whip and the boulder are too big
+# for the sprite grid, so they go to $Pet.Show.Prop and Step-Prop draws them next to the pet (offsets in sprite pixels).
+function Step-Explorer($Wa) {
+    $t = Get-ActivitySeconds
+    $c = $Pet.Show
+    if (-not $c -or $c.Start -ne $Pet.ActivityStart) {
+        $dir = if ($Pet.X -lt ($Wa.Left + $Wa.Right) / 2) { 1 } else { -1 }
+        $room = if ($dir -gt 0) { $Wa.Right - 120 - $Pet.X } else { $Pet.X - $Wa.Left - 120 }
+        $c = @{ Start = $Pet.ActivityStart; Dir = $dir; Run = [Math]::Min(6.0, $room / (45 * $Scale)); Phase = ''; Prop = $null; Crack = -1 }
+        $Pet.Show = $c
+        $Pet.ActivityUntil = $Pet.ActivityStart.AddSeconds(15 + $c.Run)
+    }
+    $c.Prop = $null
+    if ($t -lt 8.4) {
+        $w = $t % 1.4
+        if ($w -lt 0.9) { $c.Phase = 'windup'; return }
+        $c.Phase = 'crack'
+        $c.Prop = @{ Src = $(if ($w -lt 1.0) { 'whipA' } else { 'whipB' }); Dx = 16.0 * $Pet.Dir; Bottom = 5.0; Rot = 0.0; Flip = $Pet.Dir; Op = 1.0 }
+        $n = [int][Math]::Floor($t / 1.4)
+        if ($w -ge 1.0 -and $c.Crack -ne $n) { $c.Crack = $n; $h = Get-SpritePoint 36 7; Add-Burst 'stars' $h.X $h.Y }
+        return
+    }
+    # Distance of the boulder behind the pet, negative once it has rolled past.
+    $r = $t - 10
+    $op = 1.0
+    if ($r -lt 0) {
+        $c.Phase = 'hear'
+        Set-Facing (-$c.Dir)
+        $gap = 32 - 10 * $r
+        $op = [Math]::Min(1.0, $t - 8.4)
+        $Pet.Bob = if (($Pet.AnimT % 0.16) -lt 0.08) { $Scale / 2.0 } else { 0.0 }
+    } elseif ($r -lt $c.Run) {
+        $c.Phase = 'run'
+        Set-Facing $c.Dir
+        $Pet.X += $c.Dir * 45 * $Scale * $script:TickDt
+        $gap = 32 - 8 * $r / $c.Run
+        $Pet.Bob = if ([int]([Math]::Floor($Pet.AnimT / 0.1)) % 2) { [double]$Scale } else { 0.0 }
+    } else {
+        $j = $r - $c.Run
+        $gap = 24 - 48 * $j
+        $c.Phase = if ($j -lt 1) { 'jump' } else { 'cheer' }
+        if ($j -lt 1) { $Pet.Bob = [Math]::Sin($j * [Math]::PI) * 16 * $Scale }
+        $op = [Math]::Max(0.0, [Math]::Min(1.0, (1.7 - $j) / 0.6))
+    }
+    if ($op -gt 0) { $c.Prop = @{ Src = 'boulder'; Dx = -$c.Dir * $gap; Bottom = 0.0; Rot = ($Pet.X / $Scale - $c.Dir * $gap) / 5.5 * 57.3; Flip = 1; Op = $op } }
+}
+
+# Wizard duel: the two beams push against each other, the pet nearly loses, then hits and Voldemort fades away.
+function Step-Duel($Wa) {
+    $t = Get-ActivitySeconds
+    $c = $Pet.Show
+    if (-not $c -or $c.Start -ne $Pet.ActivityStart) {
+        $c = @{ Start = $Pet.ActivityStart; Phase = ''; Prop = $null; Hit = $false }
+        $Pet.Show = $c
+        Set-Facing $(if ($Pet.X -lt ($Wa.Left + $Wa.Right) / 2) { 1 } else { -1 })
+    }
+    $src = 'duelIdle'
+    $op = 1.0
+    $dx = 28.0
+    if ($t -lt 1.5) { $c.Phase = 'ready'; $op = $t / 1.5 }
+    elseif ($t -lt 9) {
+        # Column where the beams meet: ahead at first, almost at the pet around 6 s, at Voldemort at 9 s.
+        $m = [int][Math]::Round(10 + 6 * [Math]::Sin(2.5 * [Math]::PI * ($t - 1.5) / 7.5))
+        $c.Phase = if ($m -lt 8) { 'losing' } else { 'cast' }
+        $src = "duel$m$([int]([Math]::Floor($Pet.AnimT / 0.1)) % 2)"
+    } elseif ($t -lt 10) {
+        $c.Phase = 'cast'
+        $src = "duel19$([int]([Math]::Floor($Pet.AnimT / 0.1)) % 2)"
+        $dx += ([int]([Math]::Floor($Pet.AnimT / 0.08)) % 2) / 2
+        if (-not $c.Hit) { $c.Hit = $true; $h = Get-SpritePoint 51 5; Add-Burst 'stars' $h.X $h.Y }
+    } else {
+        $c.Phase = 'win'
+        $op = [Math]::Max(0.0, 1 - ($t - 10) / 2)
+        if ($t -lt 12 -and (Get-Random -Maximum 4) -eq 0) { Add-Puff 'dust' (46 + (Get-Random -Maximum 10)) (1 + (Get-Random -Maximum 12)) 14 40 1.0 }
+        $Pet.Bob = [Math]::Abs([Math]::Sin($t * 5)) * 2 * $Scale
+    }
+    $c.Prop = if ($op -gt 0) { @{ Src = $src; Dx = $dx * $Pet.Dir; Bottom = 0.0; Rot = 0.0; Flip = $Pet.Dir; Op = $op } } else { $null }
+}
+
+function Step-Prop {
+    $q = if ($Pet.Mode -eq 'idle' -and $Pet.Activity -in 'explorer', 'duel' -and $Pet.Show -and $Pet.Show.Start -eq $Pet.ActivityStart) { $Pet.Show.Prop } else { $null }
+    if (-not $q) { if ($uiProp.Visibility -eq 'Visible') { $uiProp.Visibility = 'Collapsed' }; return }
+    $src = $PropSprites[$q.Src]
+    $uiProp.Source = $src
+    $uiProp.Width = $src.PixelWidth * $Scale
+    $uiProp.Height = $src.PixelHeight * $Scale
+    $uiProp.Opacity = $q.Op
+    $PropFlip.ScaleX = $q.Flip
+    $PropRot.Angle = $q.Rot % 360
+    [System.Windows.Controls.Canvas]::SetLeft($uiProp, $Pet.X + $q.Dx * $Scale - $uiProp.Width / 2 - $script:WinLeft)
+    [System.Windows.Controls.Canvas]::SetTop($uiProp, $Pet.Y - $q.Bottom * $Scale - $uiProp.Height - $script:WinTop)
+    $uiProp.Visibility = 'Visible'
+}
+
 function Step-ActivityMotion($Wa) {
     $now = [DateTime]::Now
     switch ($Pet.Activity) {
@@ -2716,6 +2871,8 @@ function Step-ActivityMotion($Wa) {
                 $Pet.X = $Wa.Left + 120 + (Get-Random -Maximum ([int][Math]::Max(1, $Wa.Right - $Wa.Left - 240)))
             }
         }
+        'explorer' { Step-Explorer $Wa }
+        'duel' { Step-Duel $Wa }
         'robot' { Set-Facing $(if ([int]([Math]::Floor($Pet.AnimT / 1.2)) % 2) { 1 } else { -1 }); $Pet.Bob = if (($Pet.AnimT % 0.6) -lt 0.1) { [double]$Scale } else { 0.0 } }
         'meditate' { $Pet.Bob = 3 * $Scale + [Math]::Sin($Pet.AnimT * 2) * $Scale }
         'jumprope' { $Pet.Bob = if ([int]([Math]::Floor($Pet.AnimT / 0.35)) % 2) { 0.0 } else { 2.0 * $Scale } }
@@ -6204,6 +6361,7 @@ $Timer.Add_Tick({
         if ($script:TickMs -ne $ms) { $script:TickMs = $ms; $Timer.Interval = [TimeSpan]::FromMilliseconds($ms) }
         Update-WindowPosition
         if ($script:Bits.Count) { Step-Bits $dt }
+        Step-Prop
         Update-OnScreen
         $took = ($Clock.Elapsed.TotalSeconds - $now) * 1000
         $script:TickN++; $script:TickSum += $took
