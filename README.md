@@ -45,7 +45,7 @@ Each session is a dot above the pet's head.
 
 - When several repos are active, dots are grouped by repo into pills.
 - Hover a dot to see the session name, repo and state. Hover the pet for a summary of all sessions.
-- Click a dot or a summary row to switch to that session's terminal window.
+- Click a dot or a summary row to switch to that session's terminal window, or to its chat in the Claude desktop app. This also marks a finished turn as seen, so the dot turns grey.
 - Right click a dot to mute the session.
 - When a session asks something or waits for a permission, the pet runs to your mouse with a sign. It comes back more urgently if you don't react within 5 minutes.
 - When a long turn finishes, it jumps with a "done" sign showing the duration and the start of the last answer.
@@ -119,6 +119,7 @@ Settings live in `config.json`, created on first start. Most of them can also be
 | `hideOnFullscreen` | `true` | hide while a fullscreen app runs |
 | `hotkey` | `Ctrl+Alt+C` | summon hotkey, empty = off |
 | `repoColors` | `true` | group dots by repo |
+| `hideIdleDots` | `false` | show no dot for idle sessions, also Right click > Look |
 | `perchOnWindows` | `true` | windows, resting spots and bridges |
 | `reactToTyping` | `true` | types along with you (only counts key presses, reads nothing) |
 | `effects` | `true` | shadow, particles, squash on landing, smooth turning |

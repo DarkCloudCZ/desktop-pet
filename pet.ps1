@@ -36,6 +36,7 @@ $Config = [ordered]@{
     hideOnFullscreen = $true
     hotkey = 'Ctrl+Alt+C'
     repoColors = $true
+    hideIdleDots = $false
     reactToTyping = $true
     perchOnWindows = $true
     effects = $true
@@ -1691,7 +1692,9 @@ function Limit-Text([string]$Text, [int]$Max = 240) {
 function Invoke-FocusSession([string]$Id) {
     $ses = $Sessions[$Id]
     if (-not $ses) { return }
-    if ($ses.State -eq 'done') { Set-State $ses 'idle' }
+    if ($ses.State -eq 'done' -or ($ses.State -eq 'question' -and $ses.TurnOver)) { Set-State $ses 'idle' }
+    $appChat = if ($Registry[$Id]) { [string]$Registry[$Id].hostSessionId } else { '' }
+    if ($appChat -match '^local_[0-9a-f-]+$') { Start-Process "claude://claude.ai/epitaxy/$appChat"; Hide-Sign; $Pet.Hint = $false; return }
     foreach ($hp in @($ses.HostPids)) {
         $proc = Get-Process -Id ([int]$hp) -ErrorAction SilentlyContinue
         if (-not $proc -or $proc.MainWindowHandle -eq [IntPtr]::Zero) { continue }
@@ -1799,7 +1802,7 @@ function Get-Session([string]$Id) {
     $ses = $Sessions[$Id]
     if (-not $ses) {
         $ses = [pscustomobject]@{
-            Id = $Id; Name = ''; EventTitle = ''; Cwd = ''; Transcript = ''; State = 'idle'; Detail = ''; HookSeen = $false; Background = $false; TurnStart = [DateTime]::MinValue; Muted = $false; NextNudge = [DateTime]::MinValue; Summary = ''; HostPids = @(); Dev = $null; LastTool = ''; CtxWarned = $false
+            Id = $Id; Name = ''; EventTitle = ''; Cwd = ''; Transcript = ''; State = 'idle'; Detail = ''; HookSeen = $false; Background = $false; TurnOver = $false; TurnStart = [DateTime]::MinValue; Muted = $false; NextNudge = [DateTime]::MinValue; Summary = ''; HostPids = @(); Dev = $null; LastTool = ''; CtxWarned = $false
             Changed = [DateTime]::Now; Seen = [DateTime]::Now; InRegistry = $false; Order = $script:OrderSeq
         }
         $script:OrderSeq += 1
@@ -1914,6 +1917,7 @@ function Invoke-PetEvent($Ev, [bool]$Fresh) {
     if ($Ev.transcript_path) { $ses.Transcript = [string]$Ev.transcript_path }
     if ($Ev.session_title) { $ses.EventTitle = [string]$Ev.session_title }
     $ses.HookSeen = $true
+    if ($Ev.hook_event_name -ne 'Notification') { $ses.TurnOver = $Ev.hook_event_name -eq 'Stop' }
     if ($Ev.dev) {
         $ses.Dev = $Ev.dev
         if ($Config.devMode) { $script:DotsDirty = $true; if ($Fresh) { Test-ContextWarning $ses } }
@@ -2278,7 +2282,7 @@ function Show-DotMenu([string]$Id) {
 
 function Update-Dots {
     $uiDots.Children.Clear()
-    $visible = Get-VisibleSessions
+    $visible = @(Get-VisibleSessions | Where-Object { -not $Config.hideIdleDots -or $_.State -ne 'idle' })
     $repos = [string[]]@($visible | ForEach-Object { Get-Leaf $_.Cwd } | Where-Object { $_ } | Sort-Object -Unique)
     $group = $Config.repoColors -and $repos.Count -ge 2
     if ($group) { $visible = @($visible | Sort-Object { [array]::IndexOf($repos, (Get-Leaf $_.Cwd)) }, Order) }
@@ -4834,6 +4838,7 @@ function Show-PetMenu {
         (New-MenuItem (Tr 'menu.hints') { $Config.showHints = -not $Config.showHints; Save-Config } ([bool]$Config.showHints)),
         (New-MenuItem (Tr 'menu.effects') { $Config.effects = -not $Config.effects; Save-Config } ([bool]$Config.effects)),
         (New-MenuItem (Tr 'menu.groupDots') { $Config.repoColors = -not $Config.repoColors; Save-Config; $script:DotsDirty = $true } ([bool]$Config.repoColors)),
+        (New-MenuItem (Tr 'menu.hideIdleDots') { $Config.hideIdleDots = -not $Config.hideIdleDots; Save-Config; $script:DotsDirty = $true } ([bool]$Config.hideIdleDots)),
         (New-MenuItem (Tr 'menu.typing') { $Config.reactToTyping = -not $Config.reactToTyping; Save-Config } ([bool]$Config.reactToTyping)),
         (New-MenuItem (Tr 'menu.perch') { $Config.perchOnWindows = -not $Config.perchOnWindows; Save-Config } ([bool]$Config.perchOnWindows)),
         (New-MenuItem (Tr 'menu.fullscreen') { $Config.hideOnFullscreen = -not $Config.hideOnFullscreen; Save-Config } ([bool]$Config.hideOnFullscreen))
@@ -4959,7 +4964,10 @@ $uiPet.Add_MouseEnter({ Show-Summary })
 $uiPet.Add_MouseLeave({ Hide-Hint })
 $Window.Add_MouseEnter({ $Pet.Hover = $true })
 $Window.Add_MouseLeave({ $Pet.Hover = $false; $Pet.HoverGrace = [DateTime]::Now.AddSeconds(1.5) })
-$uiSign.Add_MouseLeftButtonUp({ Invoke-PetClick })
+$uiSign.Add_MouseLeftButtonUp({
+    $a = $Pet.Alert
+    if ($Pet.Mode -eq 'alert' -and $a -and $Sessions[$a.Id]) { Stop-Alert $true; Invoke-FocusSession $a.Id } else { Invoke-PetClick }
+})
 
 $WebWindow = [Windows.Markup.XamlReader]::Parse(@"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
