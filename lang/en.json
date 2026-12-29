@@ -51,6 +51,7 @@
   "menu.hints": "Hints on signs",
   "menu.effects": "Effects (shadow, dust, confetti)",
   "menu.groupDots": "Group dots by repo",
+  "menu.hideIdleDots": "Hide dots of idle sessions",
   "menu.typing": "Types along with me",
   "menu.perch": "Sits on windows",
   "menu.fullscreen": "Hide during fullscreen apps",
