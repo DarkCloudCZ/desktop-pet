@@ -2617,7 +2617,7 @@ function Step-Wander([double]$Dt, $Wa) {
     $Pet.BlinkT -= $Dt
     if ($Pet.BlinkT -lt 0) { $Pet.BlinkT = 2.5 + (Get-Random -Maximum 40) / 10 }
     if ($Pet.Activity -and [DateTime]::Now -ge $Pet.ActivityUntil) { $Pet.Activity = '' }
-    if (-not $Pet.Activity -and [DateTime]::Now -ge $Pet.NextActivity -and -not (Test-Hover)) { Start-Activity }
+    if (-not $Pet.Activity -and [DateTime]::Now -ge $Pet.NextActivity -and -not (Test-Hover) -and -not (Test-Dnd)) { Start-Activity }
     Set-Frame $(if ($Pet.BlinkT -lt 0.15) { 'blink' } else { 'stand' })
     if (($Pet.Activity -eq 'music' -or (-not $Pet.Activity -and (Test-AnyWorking)))) {
         $Pet.Bob = if ([Math]::Sin($Pet.AnimT * 7) -gt 0) { [double]$Scale } else { 0.0 }
@@ -2629,6 +2629,7 @@ function Step-Wander([double]$Dt, $Wa) {
     if ($Pet.Activity) { return }
     if ($Pet.Timer -le 0) {
         $Pet.Timer = 1.0
+        if ((Test-Dnd)) { if (-not $Pet.FullScreen) { Start-Dock $false }; return }
         if ($Pet.Visit -and [DateTime]::Now -gt $Pet.Visit.Until) {
             $x = $Pet.Visit.X
             $Pet.Visit = $null
@@ -4577,7 +4578,7 @@ function Step-Dock {
     $Pet.BlinkT -= $script:TickDt
     if ($Pet.BlinkT -lt 0) { $Pet.BlinkT = 2 + (Get-Random -Maximum 30) / 10 }
     if ($Pet.Activity -and [DateTime]::Now -ge $Pet.ActivityUntil) { $Pet.Activity = '' }
-    if (-not $Pet.Activity -and [DateTime]::Now -ge $Pet.NextActivity -and -not (Test-Hover)) { Start-Activity }
+    if (-not $Pet.Activity -and [DateTime]::Now -ge $Pet.NextActivity -and -not (Test-Hover) -and -not (Test-Dnd)) { Start-Activity }
     if ($Pet.Activity -eq 'music' -or (-not $Pet.Activity -and (Test-AnyWorking))) {
         $Pet.Bob = if ([Math]::Sin($Pet.AnimT * 7) -gt 0) { [double]$Scale } else { 0.0 }
     }
@@ -4867,7 +4868,9 @@ function Show-PetMenu {
     if ([DateTime]::Now -lt $Pet.DndUntil) {
         [void]$menu.Items.Add((New-MenuItem (Tr 'menu.dndOff' $Pet.DndUntil.ToString('HH:mm')) { $Pet.DndUntil = [DateTime]::MinValue }))
     } else {
-        [void]$menu.Items.Add((New-MenuItem (Tr 'menu.dnd') { $Pet.DndUntil = [DateTime]::Now.AddHours(1); if ($Pet.Mode -in 'idle', 'walk', 'hold') { Start-Dock $false } }))
+        [void]$menu.Items.Add((New-MenuItem (Tr 'menu.dnd') { $Pet.DndUntil = [DateTime]::Now.AddHours(1); $Pet.Activity = ''
+            if ($Pet.Mode -in 'idle', 'walk', 'hold') { Start-Dock $false }
+            elseif ($Pet.Mode -notin 'alert', 'drag', 'dock') { Clear-Climb; $Pet.Hop = $null; $Pet.Mode = 'return' } }))
     }
     [void]$menu.Items.Add((New-MenuItem (Tr 'menu.markSeen') {
         foreach ($ses in @($Sessions.Values)) { if ($ses.State -eq 'done') { Set-State $ses 'idle' } }
@@ -6055,6 +6058,7 @@ $Timer.Add_Tick({
             if ($full -ne $Pet.FullScreen) {
                 $Pet.FullScreen = $full
                 $Window.Visibility = if ($full) { 'Hidden' } else { 'Visible' }
+                foreach ($win in $WebWindow, $PileWin, $ToyWin, $BackWin, $FetchWin, $BuddyWin, $SnowmanWin) { $win.Opacity = $(if ($full) { 0.0 } else { 1.0 }) }
             }
         }
         if ($now -ge $script:NextMinute) {
